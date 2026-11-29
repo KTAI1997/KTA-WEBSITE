@@ -639,5 +639,8 @@ async function confirmBookingPrompt(bookingId) {
     alert("Could not confirm: " + error.message);
     return;
   }
+  window.ktaSupabase.functions.invoke("booking-email", { body: { type: "confirmed", bookingId } })
+    .then(res => { if (res.error) alert("Booking confirmed, but the customer e-mail could not be sent. Please email the PNR manually."); })
+    .catch(() => alert("Booking confirmed, but the customer e-mail could not be sent. Please email the PNR manually."));
   await refreshStaffData();
 }

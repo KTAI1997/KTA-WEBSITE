@@ -440,6 +440,9 @@ async function goToPaymentStep(e) {
       state.lastBookingId = await saveBookingRequest();
       state.lastSavedRef = state.lastBookingId.slice(0, 8).toUpperCase();
       state.lastSavedRequestKey = requestKey;
+      // Notify K.T.A staff by e-mail (best effort, never blocks the customer).
+      window.ktaSupabase.functions.invoke("booking-email", { body: { type: "request", bookingId: state.lastBookingId } })
+        .catch(err => console.warn("Staff e-mail not sent:", err));
     } catch (err) {
       alert("We could not save your reservation request: " + err.message);
       return;
