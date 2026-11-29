@@ -1,7 +1,7 @@
 // Admin console: flights Excel import, users, PNR list
 
 function switchAdminTab(tab) {
-  const panes = ["excel", "tranzilla", "users", "tasks", "bookings"];
+  const panes = ["excel", "users", "tasks", "bookings"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -24,7 +24,8 @@ function updateAdminStats() {
     .filter(b => b.status === "confirmed")
     .reduce((sum, b) => sum + (b.totalUSD || 0), 0);
   document.getElementById("adminRevenueTotal").textContent = formatMoney(totalRevUSD);
-  document.getElementById("adminTranzillaStatus").textContent = state.tranzilla.terminal;
+  const paidEl = document.getElementById("adminPaidWaitingCount");
+  if (paidEl) paidEl.textContent = state.bookings.filter(b => b.status === "pending" && b.payment && b.payment.reported).length;
   const pendingEl = document.getElementById("adminPendingCount");
   if (pendingEl) pendingEl.textContent = state.bookings.filter(b => b.status === "pending").length;
   renderAdminFlightsTable();

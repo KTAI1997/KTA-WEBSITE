@@ -30,26 +30,9 @@ function logSecurityEvent(msg) {
 }
 
 function loadTranzillaConfig() {
-  return JSON.parse(localStorage.getItem("kta_tranzilla") || "null") || {
-    terminal: "ktairterm",
-    mode: "HOSTED_IFRAME",
-    endpoint: ""
-  };
-}
-
-function saveTranzillaConfig(e) {
-  e.preventDefault();
-  state.tranzilla = {
-    terminal: document.getElementById("tzTerminalInput").value.trim() || "ktairterm",
-    mode: document.getElementById("tzModeInput").value,
-    endpoint: document.getElementById("tzEndpointInput").value.trim()
-  };
-  localStorage.setItem("kta_tranzilla", JSON.stringify(state.tranzilla));
-  document.getElementById("adminTranzillaStatus").textContent = state.tranzilla.terminal;
-  const tzEl = document.getElementById("checkoutTzTerminal");
-  if (tzEl) tzEl.textContent = state.tranzilla.terminal;
-  logSecurityEvent(`Tranzilla config updated (Terminal: ${state.tranzilla.terminal})`);
-  alert("Tranzilla gateway settings saved.");
+  // Real payment settings live in Supabase secrets (Edge Functions), never in the browser.
+  localStorage.removeItem("kta_tranzilla");
+  return { terminal: "tranz", mode: "HOSTED_IFRAME", endpoint: "" };
 }
 
 function loadUsers() {

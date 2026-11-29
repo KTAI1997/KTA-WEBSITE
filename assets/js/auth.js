@@ -65,11 +65,6 @@ async function applySupabaseSession(user) {
   if (profile.role === "admin" || profile.role === "agent") {
     const adminSection = document.getElementById("adminSection");
     if (adminSection) adminSection.classList.remove("hidden");
-    if (profile.role === "admin") {
-      if (document.getElementById("tzTerminalInput")) document.getElementById("tzTerminalInput").value = state.tranzilla.terminal;
-      if (document.getElementById("tzModeInput")) document.getElementById("tzModeInput").value = state.tranzilla.mode;
-      if (document.getElementById("tzEndpointInput")) document.getElementById("tzEndpointInput").value = state.tranzilla.endpoint;
-    }
     if (typeof loadAdminFlights === "function") {
       loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
     }

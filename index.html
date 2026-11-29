@@ -133,16 +133,13 @@
         <div>
           <div class="flex items-center gap-2.5">
             <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950 uppercase tracking-wider">ADMIN CONSOLE</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold">K.T.A Operations, Security & Tranzilla</h2>
+            <h2 class="text-xl sm:text-2xl font-extrabold">K.T.A Operations & Bookings</h2>
           </div>
-          <p class="text-slate-400 text-sm mt-1">Manage Excel flights, users, Tranzilla terminal credentials, and security logs.</p>
+          <p class="text-slate-400 text-sm mt-1">Manage flights, bookings, payments to confirm, and staff.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="switchAdminTab('excel')" id="adminTabExcel" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition">
             Flights (Excel)
-          </button>
-          <button onclick="switchAdminTab('tranzilla')" id="adminTabTranzilla" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
-            Tranzilla & Security
           </button>
           <button onclick="switchAdminTab('users')" id="adminTabUsers" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             Users & Roles
@@ -172,8 +169,8 @@
           <div id="adminRevenueTotal" class="text-2xl font-extrabold text-amber-400 mt-1">$0</div>
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-          <div class="text-xs text-slate-400 font-medium">Tranzilla Terminal</div>
-          <div id="adminTranzillaStatus" class="text-base font-extrabold text-teal-400 mt-1.5 font-mono">ktairterm</div>
+          <div class="text-xs text-slate-400 font-medium">Payment Reported, Awaiting Confirm</div>
+          <div id="adminPaidWaitingCount" class="text-2xl font-extrabold text-teal-400 mt-1">0</div>
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
           <div class="text-xs text-slate-400 font-medium">Pending Requests</div>
@@ -223,51 +220,6 @@
             </thead>
             <tbody id="adminFlightsTableBody" class="divide-y divide-white/5 text-slate-200"></tbody>
           </table>
-        </div>
-      </div>
-
-      <!-- Tab 2: Tranzilla & Security Configuration -->
-      <div id="adminPaneTranzilla" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="bg-slate-800/70 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-base font-extrabold text-teal-300 mb-2">Tranzilla Payment Gateway Settings</h3>
-            <p class="text-xs text-slate-300 mb-4">Configure your Tranzilla Supplier/Terminal ID and integration mode for live or sandbox checkout.</p>
-            <form onsubmit="saveTranzillaConfig(event)" class="space-y-3 text-xs">
-              <div>
-                <label class="block text-slate-400 font-bold mb-1">Tranzilla Terminal / Supplier Name</label>
-                <input id="tzTerminalInput" type="text" required value="ktairterm" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-white font-mono" />
-              </div>
-              <div>
-                <label class="block text-slate-400 font-bold mb-1">Integration Mode</label>
-                <select id="tzModeInput" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-white">
-                  <option value="HOSTED_IFRAME">Tranzilla Hosted / Iframe (PCI-DSS SAQ-A)</option>
-                  <option value="TOKEN_API">Tranzilla Tokenization + Backend API</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-slate-400 font-bold mb-1">Backend Signing Endpoint (Optional)</label>
-                <input id="tzEndpointInput" type="url" placeholder="https://api.ktair.net/payments/tranzilla/init" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-white font-mono" />
-              </div>
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold">
-                Save Tranzilla Settings
-              </button>
-            </form>
-          </div>
-
-          <div class="bg-slate-800/70 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-base font-extrabold text-amber-300 mb-2">Active Security Protections</h3>
-            <ul class="space-y-2 text-xs text-slate-300">
-              <li>✅ <strong>Cryptographic PNR Entropy:</strong> Uses <code>crypto.getRandomValues()</code> instead of predictable PRNGs.</li>
-              <li>✅ <strong>Zero Card Persistence:</strong> Full PAN & CVV are never written to <code>localStorage</code> or session storage.</li>
-              <li>✅ <strong>Brute-Force Login Lockout:</strong> Blocks login for 60s after 5 consecutive failed password attempts.</li>
-              <li>✅ <strong>XSS Output Sanitization:</strong> Escapes all user-supplied & Excel-imported strings before DOM rendering.</li>
-              <li>✅ <strong>Inactivity Auto-Lock:</strong> Automatically logs out idle admin sessions after 15 minutes.</li>
-            </ul>
-            <div class="mt-4 pt-3 border-t border-white/10">
-              <div class="text-[11px] font-bold text-slate-400 uppercase mb-2">Recent Security Audit Log</div>
-              <div id="securityAuditList" class="space-y-1 text-[11px] font-mono text-slate-300 max-h-32 overflow-y-auto"></div>
-            </div>
-          </div>
         </div>
       </div>
 
