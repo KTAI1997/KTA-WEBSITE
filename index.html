@@ -272,10 +272,26 @@
       </div>
 
       <!-- Tab 3: Users Management -->
-      <div id="adminPaneUsers" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6">
-        <h3 class="text-lg font-bold mb-1">Registered Users</h3>
-        <p class="text-xs text-slate-400 mb-4">Accounts are created through the website sign-up (Supabase Auth). Roles can only be changed in the Supabase dashboard, never from the browser.</p>
-        <div id="adminUsersList" class="space-y-2"></div>
+      <div id="adminPaneUsers" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
+        <div>
+          <h3 class="text-lg font-bold mb-1">Staff & User Management</h3>
+          <p class="text-xs text-slate-400">Invite team members securely. Each person receives an email invitation and creates their own password.</p>
+        </div>
+        <form id="staffInviteForm" onsubmit="inviteStaffMember(event)" class="rounded-2xl border border-amber-400/25 bg-slate-800/70 p-4 space-y-3">
+          <h4 class="text-sm font-bold text-amber-200">Invite a team member</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="text-xs text-slate-300">First name<input name="firstName" required maxlength="80" autocomplete="given-name" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"></label>
+            <label class="text-xs text-slate-300">Last name<input name="lastName" required maxlength="80" autocomplete="family-name" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"></label>
+            <label class="text-xs text-slate-300">Email address<input name="email" type="email" required maxlength="254" autocomplete="email" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" placeholder="colleague@example.com"></label>
+            <label class="text-xs text-slate-300">Account role<select name="role" required class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="agent">Agent</option><option value="admin">Administrator</option></select></label>
+          </div>
+          <div class="flex justify-end"><button type="submit" class="rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">Send invitation</button></div>
+          <p id="staffInviteMessage" class="hidden mt-3 text-xs" role="status" aria-live="polite"></p>
+        </form>
+        <div>
+          <div class="flex items-center justify-between gap-3 mb-3"><h4 class="text-sm font-bold text-white">Registered staff</h4><button type="button" onclick="renderAdminUsers()" class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20">Refresh</button></div>
+          <div id="adminUsersList" class="space-y-2"><p class="text-xs text-slate-400">Loading staff accounts...</p></div>
+        </div>
       </div>
 
       <!-- Staff task management -->
