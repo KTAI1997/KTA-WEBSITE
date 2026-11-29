@@ -56,7 +56,7 @@ async function saveRemoteFlights(flights) {
   if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
   const { error } = await window.ktaSupabase
     .from("flights")
-    .upsert(flights.map(flightToRow), { onConflict: "id" });
+    .upsert(flights.map(flightToRow), { onConflict: "flight_no" });
   if (error) throw new Error(error.message);
 }
 
