@@ -108,22 +108,11 @@ function handleExcelFile(event) {
         throw new Error("Supabase is not connected.");
       }
 
-      // Reuse the database ID for an existing flight number. New flight IDs
-      // are deterministic, so importing the same spreadsheet again updates
-      // the same rows instead of creating duplicate flights.
-      const { data: existingRows, error: lookupError } = await window.ktaSupabase
-        .from("flights")
-        .select("id, flight_no");
-      if (lookupError) throw new Error("Could not check existing flights: " + lookupError.message);
-
-      const existingIds = new Map(
-        (existingRows || []).map(row => [String(row.flight_no).trim().toUpperCase(), row.id])
-      );
-
+      // The database enforces a unique flight_no constraint. Upsert by
+      // flight_no so repeated imports update the same flight even if its ID differs.
       const imported = prepared.map(f => ({
         ...f,
-        id: existingIds.get(f.flightNo) ||
-          ("FLIGHT_" + f.flightNo.replace(/[^A-Z0-9_-]/g, "_"))
+        id: "FLIGHT_" + f.flightNo.replace(/[^A-Z0-9_-]/g, "_")
       }));
 
       await saveRemoteFlights(imported);
