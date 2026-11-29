@@ -59,7 +59,7 @@ function handleExcelFile(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     try {
       const data = new Uint8Array(e.target.result);
       const workbook = XLSX.read(data, { type: "array" });
@@ -72,11 +72,10 @@ function handleExcelFile(event) {
         return;
       }
 
-      const imported = rows
+      const prepared = rows
         .filter(r => r.From && r.To)
-        .map((r, idx) => ({
-          id: secureRandomCode("EX_", 6) + "_" + idx,
-          flightNo: String(r.FlightNo || ("KTA" + (300 + idx))).trim(),
+        .map(r => ({
+          flightNo: String(r.FlightNo || "").trim().toUpperCase(),
           airline: String(r.Airline || "K.T.A Partner").trim(),
           from: String(r.From).trim().toUpperCase(),
           to: String(r.To).trim().toUpperCase(),
@@ -89,22 +88,57 @@ function handleExcelFile(event) {
           seats: Math.max(1, Number(r.Seats || 20) || 20)
         }));
 
-      if (!imported.length) {
+      if (!prepared.length) {
         showUploadFeedback("Please ensure your Excel sheet includes 'From' and 'To' airport codes.", false);
         return;
       }
 
-      saveRemoteFlights(imported).then(() => {
-        state.flights = [...imported, ...state.flights];
-        updateAdminStats();
-        renderFlightResults();
-        logSecurityEvent(`Excel import: ${imported.length} flight(s) saved to database`);
-        showUploadFeedback(`Successfully saved ${imported.length} flight(s) to the database.`, true);
-      }).catch(err => {
-        showUploadFeedback("Could not save flights (are you logged in as admin/agent?): " + err.message, false);
-      });
+      if (prepared.some(f => !f.flightNo)) {
+        showUploadFeedback("Every imported flight must have a FlightNo. Please fill in the FlightNo column.", false);
+        return;
+      }
+
+      const flightNumbers = prepared.map(f => f.flightNo);
+      if (new Set(flightNumbers).size !== flightNumbers.length) {
+        showUploadFeedback("Duplicate FlightNo values were found in this Excel file. Please make each flight number unique.", false);
+        return;
+      }
+
+      if (!window.ktaSupabase) {
+        throw new Error("Supabase is not connected.");
+      }
+
+      // Reuse the database ID for an existing flight number. New flight IDs
+      // are deterministic, so importing the same spreadsheet again updates
+      // the same rows instead of creating duplicate flights.
+      const { data: existingRows, error: lookupError } = await window.ktaSupabase
+        .from("flights")
+        .select("id, flight_no");
+      if (lookupError) throw new Error("Could not check existing flights: " + lookupError.message);
+
+      const existingIds = new Map(
+        (existingRows || []).map(row => [String(row.flight_no).trim().toUpperCase(), row.id])
+      );
+
+      const imported = prepared.map(f => ({
+        ...f,
+        id: existingIds.get(f.flightNo) ||
+          ("FLIGHT_" + f.flightNo.replace(/[^A-Z0-9_-]/g, "_"))
+      }));
+
+      await saveRemoteFlights(imported);
+
+      const importedNumbers = new Set(imported.map(f => f.flightNo));
+      state.flights = [
+        ...imported,
+        ...state.flights.filter(f => !importedNumbers.has(String(f.flightNo).trim().toUpperCase()))
+      ];
+      updateAdminStats();
+      renderFlightResults();
+      logSecurityEvent(`Excel import: ${imported.length} flight(s) saved or updated in database`);
+      showUploadFeedback(`Successfully saved or updated ${imported.length} flight(s). Re-importing the same FlightNo will update the existing record.`, true);
     } catch (err) {
-      showUploadFeedback("Error reading Excel/CSV file: " + err.message, false);
+      showUploadFeedback("Could not save flights (are you logged in as admin/agent?): " + err.message, false);
     }
   };
   reader.readAsArrayBuffer(file);
