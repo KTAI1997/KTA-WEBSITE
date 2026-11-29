@@ -147,6 +147,7 @@
           <button onclick="switchAdminTab('users')" id="adminTabUsers" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             Users & Roles
           </button>
+          <button onclick="switchAdminTab('tasks')" id="adminTabTasks" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">Staff Tasks</button>
           <button onclick="switchAdminTab('bookings')" id="adminTabBookings" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             PNR Bookings
           </button>
@@ -275,6 +276,25 @@
         <h3 class="text-lg font-bold mb-1">Registered Users</h3>
         <p class="text-xs text-slate-400 mb-4">Accounts are created through the website sign-up (Supabase Auth). Roles can only be changed in the Supabase dashboard, never from the browser.</p>
         <div id="adminUsersList" class="space-y-2"></div>
+      </div>
+
+      <!-- Staff task management -->
+      <div id="adminPaneTasks" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-5">
+        <div><h3 class="text-lg font-bold text-white">Staff Task Management</h3><p class="text-xs text-slate-400 mt-1">Assign work by department, track deadlines and follow task progress.</p></div>
+        <form id="staffTaskCreateForm" onsubmit="createStaffTask(event)" class="hidden rounded-2xl border border-amber-400/25 bg-slate-800/70 p-4 space-y-3">
+          <h4 class="text-sm font-bold text-amber-200">Create and assign a task</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="text-xs text-slate-300">Task title<input name="title" required minlength="3" maxlength="160" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" placeholder="e.g. Confirm passenger details"></label>
+            <label class="text-xs text-slate-300">Assign to<select id="staffTaskAssignee" name="assigned_to" required class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="">Loading team members...</option></select></label>
+            <label class="text-xs text-slate-300">Department<select name="department" required class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="reservations">Reservations</option><option value="flight_operations">Flight Operations</option><option value="customer_support">Customer Support</option><option value="finance">Finance</option><option value="administration">Administration</option></select></label>
+            <label class="text-xs text-slate-300">Due date<input name="due_date" type="date" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"></label>
+          </div>
+          <label class="block text-xs text-slate-300">Description<textarea name="description" rows="3" maxlength="4000" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" placeholder="Add instructions or relevant details..."></textarea></label>
+          <div class="flex justify-end"><button type="submit" class="rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">Assign task</button></div>
+        </form>
+        <div id="staffTaskMessage" class="hidden" role="alert"></div>
+        <div class="flex items-center justify-between gap-3"><h4 class="text-sm font-bold text-white">Tasks</h4><button type="button" onclick="loadStaffTasks().catch(showStaffTaskError)" class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20">Refresh</button></div>
+        <div id="staffTasksList" class="space-y-3"><p class="text-xs text-slate-400">Open Staff Tasks to load your task list.</p></div>
       </div>
 
       <!-- Tab 4: PNR Bookings -->
