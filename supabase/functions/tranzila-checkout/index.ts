@@ -63,12 +63,24 @@ Deno.serve(async (req: Request) => {
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return reply({ error: "Invalid booking" }, 400);
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: booking } = await admin.from("bookings").select("*").eq("id", bookingId).maybeSingle();
-  if (!booking || booking.user_id !== authData.user.id) return reply({ error: "Booking not found" }, 404);
+  const { data: booking, error: bookingError } = await admin.from("bookings").select("*").eq("id", bookingId).maybeSingle();
+  if (bookingError) {
+    console.error("Booking lookup failed:", bookingError.code, bookingError.message);
+    return reply({ error: "Server could not read the booking (check function logs)" }, 500);
+  }
+  if (!booking) {
+    console.error("Booking not found for id", bookingId);
+    return reply({ error: "Booking not found" }, 404);
+  }
+  if (booking.user_id !== authData.user.id) {
+    console.error("Booking belongs to another user", bookingId);
+    return reply({ error: "Booking not found" }, 404);
+  }
   if (booking.status !== "pending") return reply({ error: "This booking is not awaiting payment" }, 409);
 
   const snap = booking.flight_snapshot || {};
-  const { data: flight } = await admin.from("flights").select("price_usd, is_active").eq("id", snap.id).maybeSingle();
+  const { data: flight, error: flightError } = await admin.from("flights").select("price_usd, is_active").eq("id", snap.id).maybeSingle();
+  if (flightError) console.error("Flight lookup failed:", flightError.code, flightError.message);
   if (!flight || !flight.is_active) return reply({ error: "This flight is no longer available" }, 409);
 
   // Same pricing rules as the website: 14% taxes, optional Vista Mare transfer, KTA10 promo.
