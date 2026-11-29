@@ -5,6 +5,7 @@ let state = {
   currentUser: null,
   users: loadUsers(),
   flights: loadFlights(),
+  adminFlights: [],
   bookings: loadBookings(),
   tranzilla: loadTranzillaConfig(),
   auditLogs: ["System booted with Tranzilla PCI-DSS & XSS sanitizer active."],
