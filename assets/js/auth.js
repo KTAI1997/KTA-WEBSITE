@@ -69,6 +69,9 @@ async function applySupabaseSession(user) {
       if (document.getElementById("tzModeInput")) document.getElementById("tzModeInput").value = state.tranzilla.mode;
       if (document.getElementById("tzEndpointInput")) document.getElementById("tzEndpointInput").value = state.tranzilla.endpoint;
     }
+    if (typeof loadAdminFlights === "function") {
+      loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
+    }
     if (typeof refreshStaffData === "function") refreshStaffData();
   } else {
     document.getElementById("adminSection")?.classList.add("hidden");
