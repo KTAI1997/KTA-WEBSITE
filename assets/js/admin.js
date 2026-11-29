@@ -332,22 +332,77 @@ function showUploadFeedback(msg, ok) {
   el.textContent = msg;
 }
 
-function renderAdminUsers() {
+async function renderAdminUsers() {
   const box = document.getElementById("adminUsersList");
   if (!box) return;
-  if (!state.users.length) {
-    box.innerHTML = '<div class="text-xs text-slate-400">No registered users to show.</div>';
+  if (!state.currentUser || state.currentUser.role !== "admin") {
+    box.textContent = "Administrator access required.";
     return;
   }
-  box.innerHTML = state.users.map(u => `
-    <div class="flex items-center justify-between bg-slate-800/80 px-4 py-2.5 rounded-xl border border-white/10 text-xs">
-      <div>
-        <span class="font-bold text-white">${escapeHTML(u.firstName)} ${escapeHTML(u.lastName)}</span>
-        <span class="text-slate-400 ml-2">${escapeHTML(u.phone || "")}</span>
-        <span class="ml-2 px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">${escapeHTML(u.role)}</span>
-      </div>
-    </div>
-  `).join("");
+  box.innerHTML = '<p class="text-xs text-slate-400">Loading staff accounts...</p>';
+  const { data, error } = await window.ktaSupabase
+    .from("profiles")
+    .select("id, first_name, last_name, role, created_at")
+    .in("role", ["admin", "agent"])
+    .order("created_at", { ascending: false });
+  if (error) {
+    box.textContent = error.message || "Unable to load staff accounts.";
+    return;
+  }
+  if (!data || !data.length) {
+    box.innerHTML = '<p class="text-xs text-slate-400">No staff accounts found.</p>';
+    return;
+  }
+  box.innerHTML = data.map(person =>
+    '<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 px-4 py-3 rounded-xl border border-white/10 text-xs">' +
+    '<div><span class="font-bold text-white">' +
+    escapeHTML([person.first_name, person.last_name].filter(Boolean).join(" ") || "Staff member") +
+    '</span><span class="text-slate-500 ml-2">' + escapeHTML(String(person.id).slice(0, 8)) + '</span></div>' +
+    '<span class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">' + escapeHTML(person.role) + '</span></div>'
+  ).join("");
+}
+
+async function inviteStaffMember(event) {
+  event.preventDefault();
+  if (!state.currentUser || state.currentUser.role !== "admin") {
+    return alert("Only administrators can invite staff.");
+  }
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+  const status = document.getElementById("staffInviteMessage");
+  if (button) button.disabled = true;
+  if (status) {
+    status.className = "mt-3 text-xs text-slate-300";
+    status.textContent = "Sending invitation...";
+    status.classList.remove("hidden");
+  }
+  try {
+    const { data, error } = await window.ktaSupabase.functions.invoke("invite-staff", {
+      body: {
+        firstName: String(values.get("firstName") || "").trim(),
+        lastName: String(values.get("lastName") || "").trim(),
+        email: String(values.get("email") || "").trim().toLowerCase(),
+        role: String(values.get("role") || "agent")
+      }
+    });
+    if (error) throw error;
+    if (!data || !data.success) throw new Error(data?.error || "Invitation could not be sent.");
+    form.reset();
+    if (status) {
+      status.className = "mt-3 text-xs text-emerald-300";
+      status.textContent = "Invitation sent to " + data.email + ". The person must accept the email invitation to set a password.";
+    }
+    await renderAdminUsers();
+  } catch (error) {
+    if (status) {
+      status.className = "mt-3 text-xs text-rose-300";
+      status.textContent = error.message || "Unable to send invitation.";
+      status.classList.remove("hidden");
+    }
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 function getFilteredAdminBookings() {
