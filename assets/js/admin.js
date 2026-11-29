@@ -1,7 +1,7 @@
 // Admin console: flights Excel import, users, PNR list
 
 function switchAdminTab(tab) {
-  const panes = ["excel", "tranzilla", "users", "bookings"];
+  const panes = ["excel", "tranzilla", "users", "tasks", "bookings"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -11,6 +11,7 @@ function switchAdminTab(tab) {
   });
   if (tab === "excel") loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
   if (tab === "users") renderAdminUsers();
+  if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
   if (tab === "bookings") renderAdminBookings();
 }
 
@@ -472,4 +473,97 @@ function renderAdminBookings() {
       </tr>
     `;
   }).join("");
+}
+
+
+const STAFF_DEPARTMENTS = {
+  reservations: "Reservations",
+  flight_operations: "Flight Operations",
+  customer_support: "Customer Support",
+  finance: "Finance",
+  administration: "Administration"
+};
+function showStaffTaskError(error) {
+  console.error("Staff task error:", error);
+  const message = document.getElementById("staffTaskMessage");
+  if (message) {
+    message.textContent = error && error.message ? error.message : "Unable to load staff tasks.";
+    message.className = "mt-3 rounded-lg bg-rose-500/15 border border-rose-400/30 px-3 py-2 text-xs text-rose-200";
+    message.classList.remove("hidden");
+  }
+}
+async function loadStaffTasks() {
+  const client = window.ktaSupabase;
+  if (!client || !state.currentUser) throw new Error("Please sign in again to access staff tasks.");
+  const list = document.getElementById("staffTasksList");
+  if (list) list.innerHTML = '<p class="text-xs text-slate-400">Loading tasks...</p>';
+  let staff = [];
+  if (state.currentUser.role === "admin") {
+    const staffResult = await client.from("profiles").select("id, first_name, last_name, role").in("role", ["admin", "agent"]).order("first_name", { ascending: true });
+    if (staffResult.error) throw staffResult.error;
+    staff = staffResult.data || [];
+    const select = document.getElementById("staffTaskAssignee");
+    if (select) select.innerHTML = '<option value="">Select a team member</option>' + staff.map(person =>
+      '<option value="' + escapeHTML(person.id) + '">' +
+      escapeHTML([person.first_name, person.last_name].filter(Boolean).join(" ") || "Staff member") +
+      ' (' + escapeHTML(person.role) + ')</option>'
+    ).join("");
+  }
+  const result = await client.from("staff_tasks").select("*").order("created_at", { ascending: false });
+  if (result.error) throw result.error;
+  renderStaffTasks(result.data || [], staff);
+  const form = document.getElementById("staffTaskCreateForm");
+  if (form) form.classList.toggle("hidden", state.currentUser.role !== "admin");
+  document.getElementById("staffTaskMessage")?.classList.add("hidden");
+}
+function renderStaffTasks(tasks, staff) {
+  const box = document.getElementById("staffTasksList");
+  if (!box) return;
+  const names = {};
+  (staff || []).forEach(person => { names[person.id] = [person.first_name, person.last_name].filter(Boolean).join(" ") || "Staff member"; });
+  if (!tasks.length) {
+    box.innerHTML = '<div class="rounded-xl border border-white/10 bg-slate-800/50 p-5 text-center text-xs text-slate-400">No tasks have been assigned yet.</div>';
+    return;
+  }
+  const labels = { pending: "Pending", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled" };
+  box.innerHTML = tasks.map(task => {
+    const mine = task.assigned_to === state.currentUser.id;
+    const color = task.status === "completed" ? "text-emerald-300 bg-emerald-500/15" : task.status === "in_progress" ? "text-sky-300 bg-sky-500/15" : "text-amber-200 bg-amber-500/15";
+    const options = ["pending", "in_progress", "completed"].map(status => '<option value="' + status + '"' + (task.status === status ? " selected" : "") + '>' + labels[status] + '</option>').join("");
+    const control = mine && task.status !== "cancelled" ? '<label class="block mt-3 text-[11px] text-slate-400">Update status<select onchange="updateStaffTaskStatus(\\'' + escapeHTML(task.id) + '\\', this.value)" class="mt-1 block w-full sm:w-52 rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white">' + options + '</select></label>' : "";
+    return '<article class="rounded-xl border border-white/10 bg-slate-800/65 p-4"><div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0"><h4 class="font-bold text-white text-sm">' + escapeHTML(task.title) + '</h4><p class="mt-1 text-[11px] text-slate-400">' + escapeHTML(STAFF_DEPARTMENTS[task.department] || task.department) + ' · Assigned to: ' + escapeHTML(names[task.assigned_to] || (mine ? "You" : "Staff member")) + (task.due_date ? ' · Due: ' + escapeHTML(task.due_date) : "") + '</p></div><span class="rounded-full px-2.5 py-1 text-[10px] font-bold ' + color + '">' + escapeHTML(labels[task.status] || task.status) + '</span></div>' + (task.description ? '<p class="mt-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-300">' + escapeHTML(task.description) + '</p>' : "") + control + '</article>';
+  }).join("");
+}
+async function createStaffTask(event) {
+  event.preventDefault();
+  if (!state.currentUser || state.currentUser.role !== "admin") return alert("Only administrators can assign tasks.");
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const title = String(values.get("title") || "").trim();
+  const assignee = String(values.get("assigned_to") || "");
+  if (title.length < 3 || !assignee) return alert("Enter a task title and select a team member.");
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    const { error } = await window.ktaSupabase.rpc("create_staff_task", {
+      p_title: title, p_description: String(values.get("description") || "").trim(),
+      p_department: String(values.get("department") || ""), p_assigned_to: assignee,
+      p_due_date: String(values.get("due_date") || "") || null
+    });
+    if (error) throw error;
+    form.reset();
+    await loadStaffTasks();
+    alert("Task assigned successfully.");
+  } catch (error) { showStaffTaskError(error); }
+  finally { if (button) button.disabled = false; }
+}
+async function updateStaffTaskStatus(taskId, status) {
+  try {
+    const { error } = await window.ktaSupabase.rpc("update_my_staff_task_status", { p_task_id: taskId, p_status: status });
+    if (error) throw error;
+    await loadStaffTasks();
+  } catch (error) {
+    showStaffTaskError(error);
+    await loadStaffTasks().catch(console.error);
+  }
 }
