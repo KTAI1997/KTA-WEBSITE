@@ -39,8 +39,33 @@ function renderAdminFlightsTable() {
       <td class="py-2 px-3">${escapeHTML(f.cabin)}</td>
       <td class="py-2 px-3 font-bold">$${escapeHTML(f.priceUSD)}</td>
       <td class="py-2 px-3">${escapeHTML(f.seats)}</td>
+      <td class="py-2 px-3 text-right whitespace-nowrap">
+        <button type="button" onclick="deleteAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] transition">Delete</button>
+      </td>
     </tr>
   `).join("");
+}
+
+async function deleteAdminFlight(flightNo) {
+  const normalizedFlightNo = String(flightNo || "").trim().toUpperCase();
+  if (!normalizedFlightNo) return;
+  const confirmed = window.confirm(`Delete flight ${normalizedFlightNo} from the system? This cannot be undone.`);
+  if (!confirmed) return;
+  try {
+    if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
+    const { error } = await window.ktaSupabase
+      .from("flights")
+      .delete()
+      .eq("flight_no", normalizedFlightNo);
+    if (error) throw error;
+    state.flights = state.flights.filter(f => String(f.flightNo).trim().toUpperCase() !== normalizedFlightNo);
+    updateAdminStats();
+    renderFlightResults();
+    logSecurityEvent(`Flight deleted: ${normalizedFlightNo}`);
+    alert(`Flight ${normalizedFlightNo} was deleted.`);
+  } catch (err) {
+    alert("Could not delete flight: " + (err.message || "Unknown error"));
+  }
 }
 
 function downloadSampleExcel() {
