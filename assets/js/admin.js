@@ -16,7 +16,8 @@ function switchAdminTab(tab) {
 
 function updateAdminStats() {
   document.getElementById("adminFlightCount").textContent = state.flights.length;
-  document.getElementById("catalogTotalLabel").textContent = state.flights.length;
+  const catalogueCount = Array.isArray(state.adminFlights) && state.adminFlights.length ? state.adminFlights.length : state.flights.length;
+  document.getElementById("catalogTotalLabel").textContent = catalogueCount;
   document.getElementById("adminUserCount").textContent = state.users.length;
   const totalRevUSD = state.bookings
     .filter(b => b.status === "confirmed")
