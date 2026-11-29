@@ -46,7 +46,8 @@ function saveTranzillaConfig(e) {
   };
   localStorage.setItem("kta_tranzilla", JSON.stringify(state.tranzilla));
   document.getElementById("adminTranzillaStatus").textContent = state.tranzilla.terminal;
-  document.getElementById("checkoutTzTerminal").textContent = state.tranzilla.terminal;
+  const tzEl = document.getElementById("checkoutTzTerminal");
+  if (tzEl) tzEl.textContent = state.tranzilla.terminal;
   logSecurityEvent(`Tranzilla config updated (Terminal: ${state.tranzilla.terminal})`);
   alert("Tranzilla gateway settings saved.");
 }

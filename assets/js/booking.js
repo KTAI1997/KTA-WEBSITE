@@ -452,7 +452,6 @@ async function goToPaymentStep(e) {
     notice.classList.remove("hidden");
   }
   applyPaymentsMode();
-  document.getElementById("checkoutTzTerminal").textContent = state.tranzilla.terminal;
   renderOrderSummary("summaryStep3");
   setFlowStep(3);
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
