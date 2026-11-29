@@ -14,7 +14,8 @@ function flightFromRow(r) {
     stops: r.stops,
     cabin: r.cabin || "Economy",
     priceUSD: Number(r.price_usd),
-    seats: r.seats
+    seats: r.seats,
+    isActive: r.is_active !== false
   };
 }
 
@@ -32,7 +33,7 @@ function flightToRow(f) {
     cabin: f.cabin,
     price_usd: f.priceUSD,
     seats: f.seats,
-    is_active: true
+    is_active: f.isActive !== false
   };
 }
 
