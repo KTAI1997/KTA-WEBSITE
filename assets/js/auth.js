@@ -51,6 +51,7 @@ async function applySupabaseSession(user) {
     state.currentUser = null;
     state.bookings = [];
     state.users = [];
+    document.getElementById("myBookingsSection")?.classList.add("hidden");
     document.getElementById("adminSection")?.classList.add("hidden");
     renderAuthHeader();
     return;
@@ -167,6 +168,7 @@ function renderAuthHeader() {
       ${isAdmin ? `<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase">ADMIN</span>` : ""}
       ${!isAdmin && isStaff ? `<span class="px-2 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-extrabold uppercase">AGENT</span>` : ""}
       <span class="text-xs font-semibold text-sky-200 hidden sm:inline">${escapeHTML(state.currentUser.firstName)}</span>
+      <button onclick="openMyBookings()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition">My Bookings</button>
       ${isStaff ? `<button onclick="document.getElementById('adminSection').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Admin Panel</button>` : ""}
       <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">Logout</button>
     </div>

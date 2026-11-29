@@ -8,6 +8,7 @@ function bookingFromRow(r) {
   return {
     id: r.id,
     pnr: r.pnr || String(r.id).slice(0, 8).toUpperCase(),
+    rawPnr: r.pnr || "",
     ticketNo: r.ticket_no || "",
     status: r.status,
     flight,
@@ -104,4 +105,68 @@ async function refreshStaffData() {
   updateAdminStats();
   renderAdminUsers();
   renderAdminBookings();
+}
+
+
+// ---------- Customer "My bookings" ----------
+async function openMyBookings() {
+  const section = document.getElementById("myBookingsSection");
+  if (!section || !state.currentUser) return;
+  section.classList.remove("hidden");
+  document.getElementById("myBookingsList").innerHTML = '<div class="text-sm text-slate-500">Loading your bookings…</div>';
+  section.scrollIntoView({ behavior: "smooth" });
+
+  const { data, error } = await window.ktaSupabase
+    .from("bookings")
+    .select("*")
+    .eq("user_id", state.currentUser.id)
+    .order("created_at", { ascending: false });
+  if (error) {
+    document.getElementById("myBookingsList").innerHTML = '<div class="text-sm text-rose-700">We could not load your bookings. Please try again later.</div>';
+    return;
+  }
+  renderMyBookings(data.map(bookingFromRow));
+}
+
+function closeMyBookings() {
+  document.getElementById("myBookingsSection")?.classList.add("hidden");
+}
+
+function myBookingStatus(b) {
+  if (b.status === "confirmed") return { label: "Confirmed", cls: "bg-emerald-100 text-emerald-800" };
+  if (b.status === "cancelled") return { label: "Cancelled", cls: "bg-slate-200 text-slate-700" };
+  if (b.status === "refunded") return { label: "Refunded", cls: "bg-slate-200 text-slate-700" };
+  if (b.payment && b.payment.reported) return { label: "Payment received – awaiting confirmation", cls: "bg-sky-100 text-sky-800" };
+  return { label: "Request received – awaiting payment/confirmation", cls: "bg-amber-100 text-amber-800" };
+}
+
+function renderMyBookings(list) {
+  const box = document.getElementById("myBookingsList");
+  if (!list.length) {
+    box.innerHTML = '<div class="text-sm text-slate-500">You have no bookings yet.</div>';
+    return;
+  }
+  box.innerHTML = list.map(b => {
+    const st = myBookingStatus(b);
+    const pax = b.passengers.map(p => `${escapeHTML(p.firstName)} ${escapeHTML(p.lastName)}`).join(", ") || "-";
+    const ref = escapeHTML(String(b.id).slice(0, 8).toUpperCase());
+    const confirmed = b.status === "confirmed";
+    return `
+      <div class="bg-white border border-slate-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="font-extrabold text-slate-900">${escapeHTML(b.flight.from || "")} → ${escapeHTML(b.flight.to || "")}
+            <span class="text-slate-500 font-semibold">(${escapeHTML(b.flight.flightNo || "")})</span></div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${st.cls}">${escapeHTML(st.label)}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-slate-700">
+          <div>Reference: <strong class="font-mono">${ref}</strong></div>
+          <div>Departure date: <strong>${escapeHTML(b.departDate || "-")}</strong></div>
+          <div>Passengers: <strong>${pax}</strong></div>
+          <div>Total: <strong>${formatMoney(b.totalUSD)}</strong></div>
+          ${confirmed ? `<div>PNR: <strong class="font-mono">${escapeHTML(b.rawPnr)}</strong></div>` : ""}
+          ${confirmed && b.ticketNo ? `<div>E-ticket: <strong class="font-mono">${escapeHTML(b.ticketNo)}</strong></div>` : ""}
+        </div>
+        <div class="text-xs text-slate-500 mt-2">Requested ${escapeHTML(b.createdAt)}</div>
+      </div>`;
+  }).join("");
 }
