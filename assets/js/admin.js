@@ -304,6 +304,11 @@ function handleExcelFile(event) {
         ...imported,
         ...state.flights.filter(f => !importedNumbers.has(String(f.flightNo).trim().toUpperCase()))
       ];
+      const existingAdminFlights = Array.isArray(state.adminFlights) ? state.adminFlights : [];
+      state.adminFlights = [
+        ...imported.map(f => ({ ...f, isActive: true })),
+        ...existingAdminFlights.filter(f => !importedNumbers.has(String(f.flightNo).trim().toUpperCase()))
+      ];
       updateAdminStats();
       renderFlightResults();
       logSecurityEvent(`Excel import: ${imported.length} flight(s) saved or updated in database`);
