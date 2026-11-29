@@ -437,7 +437,8 @@ async function goToPaymentStep(e) {
   const notice = document.getElementById("reservationNotice");
   if (state.lastSavedRequestKey !== requestKey) {
     try {
-      state.lastSavedRef = await saveBookingRequest();
+      state.lastBookingId = await saveBookingRequest();
+      state.lastSavedRef = state.lastBookingId.slice(0, 8).toUpperCase();
       state.lastSavedRequestKey = requestKey;
     } catch (err) {
       alert("We could not save your reservation request: " + err.message);
@@ -445,9 +446,12 @@ async function goToPaymentStep(e) {
     }
   }
   if (notice) {
-    notice.textContent = `Reservation request received. Reference: ${state.lastSavedRef}. No payment has been taken. K.T.A will contact you at ${state.contact.email} to confirm availability and complete payment.`;
+    notice.textContent = PAYMENTS_ENABLED
+      ? `Reservation request received. Reference: ${state.lastSavedRef}. You can pay now below, or K.T.A will contact you at ${state.contact.email}.`
+      : `Reservation request received. Reference: ${state.lastSavedRef}. No payment has been taken. K.T.A will contact you at ${state.contact.email} to confirm availability and complete payment.`;
     notice.classList.remove("hidden");
   }
+  applyPaymentsMode();
   document.getElementById("checkoutTzTerminal").textContent = state.tranzilla.terminal;
   renderOrderSummary("summaryStep3");
   setFlowStep(3);
@@ -853,3 +857,76 @@ function downloadCurrentHTMLFile() {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+
+// ---------- Tranzila hosted payment (server computes the amount) ----------
+function applyPaymentsMode() {
+  const live = typeof PAYMENTS_ENABLED !== "undefined" && PAYMENTS_ENABLED;
+  document.getElementById("livePaymentPanel")?.classList.toggle("hidden", !live);
+  document.getElementById("paymentPendingNotice")?.classList.toggle("hidden", live);
+  document.getElementById("paymentPendingHeader")?.classList.toggle("hidden", live);
+  document.getElementById("tranzillaPayBtn")?.classList.toggle("hidden", live);
+  const cur = document.getElementById("payCurrency");
+  if (cur && !cur.dataset.touched) cur.value = state.currency === "EUR" ? "EUR" : "USD";
+}
+
+function showPaymentMessage(text, kind) {
+  const box = document.getElementById("paymentStatusMsg");
+  if (!box) return;
+  box.textContent = text;
+  box.className = "rounded-xl p-3 text-sm font-semibold " + (kind === "error"
+    ? "bg-rose-50 border border-rose-200 text-rose-800"
+    : kind === "success" ? "bg-emerald-50 border border-emerald-200 text-emerald-900"
+    : "bg-slate-50 border border-slate-200 text-slate-700");
+}
+
+async function startTranzilaPayment() {
+  if (!state.lastBookingId) {
+    showPaymentMessage("Please go back and submit your passenger details first.", "error");
+    return;
+  }
+  const btn = document.getElementById("livePayBtn");
+  btn.disabled = true;
+  showPaymentMessage("Preparing secure payment…", "info");
+  try {
+    const { data, error } = await window.ktaSupabase.functions.invoke("tranzila-checkout", {
+      body: {
+        bookingId: state.lastBookingId,
+        currency: document.getElementById("payCurrency").value,
+        promo: state.discountRate > 0 ? "KTA10" : ""
+      }
+    });
+    if (error || !data || !data.iframeUrl) {
+      let msg = "Payment could not be started. Please try again or contact K.T.A.";
+      try { const body = await error.context.json(); if (body && body.error) msg = body.error; } catch (_) {}
+      throw new Error(msg);
+    }
+    const box = document.getElementById("tranzilaFrameBox");
+    box.innerHTML = "";
+    const frame = document.createElement("iframe");
+    frame.src = data.iframeUrl;
+    frame.title = "Secure card payment";
+    frame.setAttribute("allow", "payment");
+    frame.className = "w-full rounded-xl border border-slate-200";
+    frame.style.height = "620px";
+    box.appendChild(frame);
+    state.paymentFrame = frame;
+    showPaymentMessage(`Amount to pay: ${data.sum} ${data.currency}. Enter your card details below.`, "info");
+  } catch (err) {
+    showPaymentMessage(err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== "kta-payment") return;
+  if (!state.paymentFrame || e.source !== state.paymentFrame.contentWindow) return;
+  document.getElementById("tranzilaFrameBox").innerHTML = "";
+  if (e.data.status === "success") {
+    showPaymentMessage("Payment submitted. K.T.A will verify it and email your PNR and e-ticket. Keep your reference: " + state.lastSavedRef + ".", "success");
+    document.getElementById("livePayBtn").classList.add("hidden");
+  } else {
+    showPaymentMessage("Payment was not completed. You have not been charged. You can try again.", "error");
+  }
+});

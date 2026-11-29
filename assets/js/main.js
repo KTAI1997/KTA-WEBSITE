@@ -1,3 +1,11 @@
+// When Tranzila redirects the payment iframe back to this site, tell the parent page and stop.
+const __ktaPaymentReturn = (location.search.match(/[?&]payment=(success|failed)/) || [])[1];
+if (__ktaPaymentReturn && window.parent !== window) {
+  window.parent.postMessage({ type: "kta-payment", status: __ktaPaymentReturn }, location.origin);
+  document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px;text-align:center">Processing…</p>';
+  throw new Error("payment-return-frame");
+}
+
 // Mobile navigation controls
 function closeMobileMenu() {
   const menu = document.getElementById("mobileNavigation");

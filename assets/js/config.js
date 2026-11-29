@@ -1,6 +1,8 @@
 // Static data: currency, default users, flights, Vista Mare units, destinations
 
 const EUR_RATE = 0.92;
+// Set to true only after the Tranzila Edge Functions are deployed and tested (see PAYMENTS.md).
+const PAYMENTS_ENABLED = false;
 
 const DEFAULT_USERS = []; // Authentication is handled by Supabase; no public default credentials.
 

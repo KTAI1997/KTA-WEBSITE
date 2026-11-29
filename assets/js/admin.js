@@ -512,11 +512,13 @@ function renderAdminBookings() {
         </td>
         <td class="py-3 px-3 whitespace-nowrap">
           <span class="px-2 py-0.5 rounded-full ${b.status === "confirmed" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"} font-bold text-[11px] uppercase">${escapeHTML(b.status || "pending")}</span>
+          ${b.status === "pending" && b.payment?.reported ? `<div class="text-[11px] font-bold ${/mismatch|Declined/.test(b.payment.note) ? "text-rose-300" : "text-emerald-300"} mt-0.5">Payment reported: ${escapeHTML(String(b.payment.amount))} ${escapeHTML(b.payment.currency)}${b.payment.ref ? ` (ref ${escapeHTML(b.payment.ref)})` : ""}</div><div class="text-[11px] text-slate-400">${escapeHTML(b.payment.note)}</div>` : (b.status === "pending" && b.payment?.started ? `<div class="text-[11px] text-slate-400 mt-0.5">Payment started, not completed</div>` : "")}
           ${b.contact?.email ? `<div class="text-[11px] text-slate-300 mt-0.5">${escapeHTML(b.contact.email)}</div>` : ""}
           ${b.contact?.phone ? `<div class="text-[11px] text-slate-400">${escapeHTML(b.contact.phone)}</div>` : ""}
         </td>
         <td class="py-3 px-3 font-extrabold text-emerald-400 whitespace-nowrap">${formatMoney(b.totalUSD || 0)}</td>
         <td class="py-3 px-3 text-right whitespace-nowrap">
+          ${b.status === "pending" && b.id ? `<button type="button" onclick="confirmBookingPrompt('${escapeHTML(b.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 font-bold text-[11px] transition mr-1">Confirm</button>` : ""}
           ${b.status === "confirmed" ? `<button
             type="button"
             onclick="openPnrFromAdmin('${escapeHTML(b.pnr)}', '${escapeHTML(firstLastName)}')"
@@ -621,4 +623,21 @@ async function updateStaffTaskStatus(taskId, status) {
     showStaffTaskError(error);
     await loadStaffTasks().catch(console.error);
   }
+}
+
+
+async function confirmBookingPrompt(bookingId) {
+  const pnr = (prompt("Enter the PNR for this booking (verify the payment in the Tranzila dashboard first):") || "").trim();
+  if (!pnr) return;
+  const ticketNo = (prompt("Enter the e-ticket number (optional):") || "").trim();
+  const { error } = await window.ktaSupabase.rpc("confirm_booking", {
+    p_booking_id: bookingId,
+    p_pnr: pnr,
+    p_ticket_no: ticketNo
+  });
+  if (error) {
+    alert("Could not confirm: " + error.message);
+    return;
+  }
+  await refreshStaffData();
 }

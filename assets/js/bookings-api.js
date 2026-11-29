@@ -16,6 +16,14 @@ function bookingFromRow(r) {
     passengers: Array.isArray(r.passenger_data) ? r.passenger_data : [],
     contact: { email: r.contact_email || "", phone: r.contact_phone || "" },
     totalUSD: Number(r.total_usd) || 0,
+    payment: {
+      currency: r.payment_currency || "",
+      amount: r.payment_amount != null ? Number(r.payment_amount) : null,
+      started: Boolean(r.payment_started_at),
+      reported: Boolean(r.payment_reported_at),
+      ref: r.payment_ref || "",
+      note: r.payment_note || ""
+    },
     createdAt: r.created_at ? new Date(r.created_at).toLocaleString() : ""
   };
 }
@@ -54,7 +62,7 @@ async function saveBookingRequest() {
 
   const { data, error } = await client.from("bookings").insert(row).select("id").single();
   if (error) throw new Error(error.message);
-  return String(data.id).slice(0, 8).toUpperCase();
+  return String(data.id);
 }
 
 async function loadRemoteBookings() {

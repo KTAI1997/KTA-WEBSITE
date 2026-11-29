@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdn.sheetjs.com https://fonts.googleapis.com https://fonts.gstatic.com https://images.unsplash.com https://direct.tranzila.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://aprljdufrfvgvetxfttd.supabase.co https://cdn.jsdelivr.net; img-src * data: blob:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdn.sheetjs.com https://fonts.googleapis.com https://fonts.gstatic.com https://images.unsplash.com https://direct.tranzila.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://aprljdufrfvgvetxfttd.supabase.co https://cdn.jsdelivr.net; frame-src 'self' https://directng.tranzila.com https://direct.tranzila.com; img-src * data: blob:;" />
   <title>K.T.A International | Flight Options & Travel Services</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -708,7 +708,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <form id="paymentForm" onsubmit="processTranzillaPayment(event)" class="lg:col-span-2 space-y-5">
             <!-- Tranzilla Security Header -->
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 text-white px-4 py-3 rounded-2xl">
+            <div id="paymentPendingHeader" class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 text-white px-4 py-3 rounded-2xl">
               <div class="flex items-center gap-2.5">
                 <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center font-extrabold text-sm">!</span>
                 <div>
@@ -719,8 +719,24 @@
               <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 text-[11px] font-bold text-amber-200">Not accepting payments</span>
             </div>
 
-            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm text-amber-950">
+            <div id="paymentPendingNotice" class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm text-amber-950">
               <strong>Online checkout is not active yet.</strong> Please do not enter or send card details on this page. No payment will be processed and no PNR or e-ticket can be issued here until K.T.A's secure server-side Tranzilla integration and ticketing service are connected. For booking assistance, contact <strong>+972 3 510 05 99</strong> or <strong>service@ktair.net</strong>.
+            </div>
+
+                        <div id="livePaymentPanel" class="hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center gap-3">
+                <label for="payCurrency" class="text-sm font-bold text-slate-700">Pay in</label>
+                <select id="payCurrency" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                  <option value="USD">USD ($)</option>
+                  <option value="EUR">EUR (€)</option>
+                </select>
+                <button id="livePayBtn" type="button" onclick="startTranzilaPayment()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow">
+                  Pay securely with card
+                </button>
+              </div>
+              <p class="text-xs text-slate-500">Card details are entered on Tranzila's secure payment page and never touch this website. After payment, K.T.A verifies it and sends your PNR and e-ticket.</p>
+              <div id="paymentStatusMsg" class="hidden rounded-xl p-3 text-sm font-semibold" role="status"></div>
+              <div id="tranzilaFrameBox"></div>
             </div>
 
             <div id="reservationNotice" class="hidden bg-emerald-50 border border-emerald-300 rounded-2xl p-4 text-sm text-emerald-950" role="status"></div>
