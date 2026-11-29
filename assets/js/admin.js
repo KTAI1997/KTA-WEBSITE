@@ -9,6 +9,7 @@ function switchAdminTab(tab) {
       ? "px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition"
       : "px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition";
   });
+  if (tab === "excel") loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
   if (tab === "users") renderAdminUsers();
   if (tab === "bookings") renderAdminBookings();
 }
@@ -29,7 +30,8 @@ function updateAdminStats() {
 
 function renderAdminFlightsTable() {
   const tbody = document.getElementById("adminFlightsTableBody");
-  tbody.innerHTML = state.flights.map(f => `
+  const flights = Array.isArray(state.adminFlights) ? state.adminFlights : state.flights;
+  tbody.innerHTML = flights.map(f => `
     <tr>
       <td class="py-2 px-3 font-mono font-bold text-sky-300">${escapeHTML(f.flightNo)}</td>
       <td class="py-2 px-3">${escapeHTML(f.airline)}</td>
@@ -39,8 +41,10 @@ function renderAdminFlightsTable() {
       <td class="py-2 px-3">${escapeHTML(f.cabin)}</td>
       <td class="py-2 px-3 font-bold">$${escapeHTML(f.priceUSD)}</td>
       <td class="py-2 px-3">${escapeHTML(f.seats)}</td>
+      <td class="py-2 px-3"><span class="px-2 py-1 rounded-full text-[10px] font-bold ${f.isActive === false ? "bg-slate-500/20 text-slate-300" : "bg-emerald-500/20 text-emerald-300"}">${f.isActive === false ? "INACTIVE" : "ACTIVE"}</span></td>
       <td class="py-2 px-3 text-right whitespace-nowrap">
         <div class="inline-flex gap-1.5">
+          <button type="button" onclick="toggleAdminFlightStatus('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg ${f.isActive === false ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200" : "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200"} font-bold text-[11px] transition">${f.isActive === false ? "Activate" : "Deactivate"}</button>
           <button type="button" onclick="openEditAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 font-bold text-[11px] transition">Edit</button>
           <button type="button" onclick="deleteAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] transition">Delete</button>
         </div>
@@ -50,7 +54,8 @@ function renderAdminFlightsTable() {
 }
 
 function openEditAdminFlight(flightNo) {
-  const flight = state.flights.find(f => String(f.flightNo).trim().toUpperCase() === String(flightNo).trim().toUpperCase());
+  const catalogue = Array.isArray(state.adminFlights) ? state.adminFlights : state.flights;
+  const flight = catalogue.find(f => String(f.flightNo).trim().toUpperCase() === String(flightNo).trim().toUpperCase());
   if (!flight) {
     alert("Flight not found. Please refresh the page and try again.");
     return;
@@ -141,7 +146,8 @@ async function saveAdminFlightEdit(event) {
     return;
   }
 
-  const existing = state.flights.find(f => String(f.flightNo).trim().toUpperCase() === flightNo);
+  const catalogue = Array.isArray(state.adminFlights) ? state.adminFlights : state.flights;
+  const existing = catalogue.find(f => String(f.flightNo).trim().toUpperCase() === flightNo);
   if (!existing) {
     alert("Flight not found. Please refresh the page and try again.");
     return;
@@ -150,10 +156,11 @@ async function saveAdminFlightEdit(event) {
   try {
     if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
     updatedFlight.id = existing.id;
+    updatedFlight.isActive = existing.isActive !== false;
     await saveRemoteFlights([updatedFlight]);
-    state.flights = state.flights.map(f =>
-      String(f.flightNo).trim().toUpperCase() === flightNo ? updatedFlight : f
-    );
+    state.adminFlights = catalogue.map(f => String(f.flightNo).trim().toUpperCase() === flightNo ? updatedFlight : f);
+    state.flights = state.flights.filter(f => String(f.flightNo).trim().toUpperCase() !== flightNo);
+    if (updatedFlight.isActive) state.flights.push(updatedFlight);
     updateAdminStats();
     renderFlightResults();
     logSecurityEvent(`Flight updated: ${flightNo}`);
@@ -161,6 +168,37 @@ async function saveAdminFlightEdit(event) {
     alert(`Flight ${flightNo} was updated successfully.`);
   } catch (err) {
     alert("Could not update flight: " + (err.message || "Unknown error"));
+  }
+}
+
+async function loadAdminFlights() {
+  if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
+  const { data, error } = await window.ktaSupabase.from("flights").select("*").order("created_at", { ascending: true });
+  if (error) throw error;
+  state.adminFlights = (data || []).map(flightFromRow);
+  renderAdminFlightsTable();
+}
+
+async function toggleAdminFlightStatus(flightNo) {
+  const normalized = String(flightNo || "").trim().toUpperCase();
+  const flight = (state.adminFlights || state.flights).find(f => String(f.flightNo).trim().toUpperCase() === normalized);
+  if (!flight) return alert("Flight not found. Please refresh and try again.");
+  const nextActive = flight.isActive === false;
+  const action = nextActive ? "activate" : "deactivate";
+  if (!window.confirm(`Are you sure you want to ${action} flight ${normalized}?`)) return;
+  try {
+    const { error } = await window.ktaSupabase.from("flights").update({ is_active: nextActive }).eq("flight_no", normalized);
+    if (error) throw error;
+    flight.isActive = nextActive;
+    state.flights = state.flights.filter(f => String(f.flightNo).trim().toUpperCase() !== normalized);
+    if (nextActive) state.flights.push(flight);
+    updateAdminStats();
+    renderFlightResults();
+    renderAdminFlightsTable();
+    logSecurityEvent(`Flight ${action}d: ${normalized}`);
+    alert(`Flight ${normalized} is now ${nextActive ? "active" : "inactive"}.`);
+  } catch (err) {
+    alert("Could not change flight status: " + (err.message || "Unknown error"));
   }
 }
 
@@ -177,6 +215,7 @@ async function deleteAdminFlight(flightNo) {
       .eq("flight_no", normalizedFlightNo);
     if (error) throw error;
     state.flights = state.flights.filter(f => String(f.flightNo).trim().toUpperCase() !== normalizedFlightNo);
+    if (Array.isArray(state.adminFlights)) state.adminFlights = state.adminFlights.filter(f => String(f.flightNo).trim().toUpperCase() !== normalizedFlightNo);
     updateAdminStats();
     renderFlightResults();
     logSecurityEvent(`Flight deleted: ${normalizedFlightNo}`);
