@@ -40,10 +40,128 @@ function renderAdminFlightsTable() {
       <td class="py-2 px-3 font-bold">$${escapeHTML(f.priceUSD)}</td>
       <td class="py-2 px-3">${escapeHTML(f.seats)}</td>
       <td class="py-2 px-3 text-right whitespace-nowrap">
-        <button type="button" onclick="deleteAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] transition">Delete</button>
+        <div class="inline-flex gap-1.5">
+          <button type="button" onclick="openEditAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 font-bold text-[11px] transition">Edit</button>
+          <button type="button" onclick="deleteAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] transition">Delete</button>
+        </div>
       </td>
     </tr>
   `).join("");
+}
+
+function openEditAdminFlight(flightNo) {
+  const flight = state.flights.find(f => String(f.flightNo).trim().toUpperCase() === String(flightNo).trim().toUpperCase());
+  if (!flight) {
+    alert("Flight not found. Please refresh the page and try again.");
+    return;
+  }
+
+  let modal = document.getElementById("adminFlightEditModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "adminFlightEditModal";
+    modal.className = "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4";
+    modal.innerHTML = `
+      <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-lg font-extrabold text-white">Edit Flight</h3>
+            <p class="text-xs text-slate-400 mt-1">Update the flight details and save them to the database.</p>
+          </div>
+          <button type="button" onclick="closeEditAdminFlight()" class="rounded-lg px-3 py-2 text-slate-300 hover:bg-white/10">✕</button>
+        </div>
+        <form id="adminFlightEditForm" onsubmit="saveAdminFlightEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="text-xs font-semibold text-slate-300">Flight number <input name="flightNo" readonly class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white opacity-70"></label>
+          <label class="text-xs font-semibold text-slate-300">Airline <input name="airline" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">From (airport code) <input name="from" required maxlength="3" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white uppercase"></label>
+          <label class="text-xs font-semibold text-slate-300">To (airport code) <input name="to" required maxlength="3" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white uppercase"></label>
+          <label class="text-xs font-semibold text-slate-300">Departure time <input name="depTime" type="time" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">Arrival time <input name="arrTime" type="time" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">Duration <input name="duration" required placeholder="2h 30m" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">Stops <input name="stops" type="number" min="0" step="1" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">Cabin <select name="cabin" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"><option>Economy</option><option>Premium Economy</option><option>Flex</option><option>Business</option><option>First</option></select></label>
+          <label class="text-xs font-semibold text-slate-300">Price (USD) <input name="priceUSD" type="number" min="1" step="0.01" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">Available seats <input name="seats" type="number" min="1" step="1" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3">
+            <button type="button" onclick="closeEditAdminFlight()" class="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">Cancel</button>
+            <button type="submit" class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-extrabold text-slate-950 hover:bg-amber-300">Save changes</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener("click", event => {
+      if (event.target === modal) closeEditAdminFlight();
+    });
+  }
+
+  const form = document.getElementById("adminFlightEditForm");
+  form.elements.flightNo.value = flight.flightNo || "";
+  form.elements.airline.value = flight.airline || "";
+  form.elements.from.value = flight.from || "";
+  form.elements.to.value = flight.to || "";
+  form.elements.depTime.value = flight.depTime || "";
+  form.elements.arrTime.value = flight.arrTime || "";
+  form.elements.duration.value = flight.duration || "";
+  form.elements.stops.value = Number(flight.stops || 0);
+  form.elements.cabin.value = flight.cabin || "Economy";
+  form.elements.priceUSD.value = Number(flight.priceUSD || 1);
+  form.elements.seats.value = Number(flight.seats || 1);
+  modal.classList.remove("hidden");
+}
+
+function closeEditAdminFlight() {
+  document.getElementById("adminFlightEditModal")?.classList.add("hidden");
+}
+
+async function saveAdminFlightEdit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const flightNo = String(values.get("flightNo") || "").trim().toUpperCase();
+  const updatedFlight = {
+    flightNo,
+    airline: String(values.get("airline") || "").trim(),
+    from: String(values.get("from") || "").trim().toUpperCase(),
+    to: String(values.get("to") || "").trim().toUpperCase(),
+    depTime: String(values.get("depTime") || "").trim(),
+    arrTime: String(values.get("arrTime") || "").trim(),
+    duration: String(values.get("duration") || "").trim(),
+    stops: Number(values.get("stops")),
+    cabin: String(values.get("cabin") || "").trim(),
+    priceUSD: Number(values.get("priceUSD")),
+    seats: Number(values.get("seats"))
+  };
+
+  if (!flightNo || !updatedFlight.airline || !updatedFlight.from || !updatedFlight.to ||
+      !updatedFlight.depTime || !updatedFlight.arrTime || !updatedFlight.duration ||
+      !Number.isInteger(updatedFlight.stops) || updatedFlight.stops < 0 ||
+      !Number.isFinite(updatedFlight.priceUSD) || updatedFlight.priceUSD <= 0 ||
+      !Number.isInteger(updatedFlight.seats) || updatedFlight.seats < 1) {
+    alert("Please check all flight details. Price and seats must be positive; stops cannot be negative.");
+    return;
+  }
+
+  const existing = state.flights.find(f => String(f.flightNo).trim().toUpperCase() === flightNo);
+  if (!existing) {
+    alert("Flight not found. Please refresh the page and try again.");
+    return;
+  }
+
+  try {
+    if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
+    updatedFlight.id = existing.id;
+    await saveRemoteFlights([updatedFlight]);
+    state.flights = state.flights.map(f =>
+      String(f.flightNo).trim().toUpperCase() === flightNo ? updatedFlight : f
+    );
+    updateAdminStats();
+    renderFlightResults();
+    logSecurityEvent(`Flight updated: ${flightNo}`);
+    closeEditAdminFlight();
+    alert(`Flight ${flightNo} was updated successfully.`);
+  } catch (err) {
+    alert("Could not update flight: " + (err.message || "Unknown error"));
+  }
 }
 
 async function deleteAdminFlight(flightNo) {
