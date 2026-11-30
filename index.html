@@ -151,6 +151,9 @@
           <button onclick="switchAdminTab('staffFlights')" id="adminTabStaffFlights" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             Flight Operations
           </button>
+          <button onclick="switchAdminTab('staffFinance')" id="adminTabStaffFinance" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
+            Finance
+          </button>
           <button onclick="document.getElementById('adminSection').classList.add('hidden')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 hover:bg-rose-500/30">
             Hide
           </button>
@@ -273,6 +276,10 @@
       <div id="adminPaneStaffFlights" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
         <div><h3 class="text-lg font-bold text-white">Flight Operations</h3><p class="text-xs text-slate-400 mt-1">Read-only flight catalogue. Flight changes and imports remain restricted to administrators.</p></div>
         <div id="staffFlightsList" class="space-y-3"><p class="text-xs text-slate-400">Open Flight Operations to load the catalogue.</p></div>
+      </div>
+      <div id="adminPaneStaffFinance" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+        <div><h3 class="text-lg font-bold text-white">Finance Overview</h3><p class="text-xs text-slate-400 mt-1">A privacy-preserving overview of booking and payment totals.</p></div>
+        <div id="staffFinanceSummary" class="space-y-3"><p class="text-xs text-slate-400">Open Finance to load the summary.</p></div>
       </div>
 
       <!-- Tab 4: PNR Bookings -->
