@@ -681,6 +681,14 @@
               </div>
             </div>
 
+            <label class="flex items-start gap-3 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <input id="acceptTerms" type="checkbox" required class="mt-0.5 h-4 w-4 rounded border-slate-300" />
+              <span>I have read and agree to the
+                <button type="button" onclick="openInfoModal('terms')" class="font-bold text-blue-700 underline">Booking Terms</button>,
+                the <button type="button" onclick="openInfoModal('refund')" class="font-bold text-blue-700 underline">Cancellation &amp; Refund Policy</button>
+                and the <button type="button" onclick="openInfoModal('privacy')" class="font-bold text-blue-700 underline">Privacy Policy</button>.</span>
+            </label>
+
             <div class="flex items-center justify-between pt-2">
               <button type="button" onclick="setFlowStep(1)" class="px-5 py-2.5 rounded-xl border border-slate-200 font-bold text-sm text-slate-700 hover:bg-slate-50">
                 ← Back to Flights
@@ -907,6 +915,8 @@
           <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Travel & Partners</h4>
           <ul class="space-y-2 text-xs">
             <li><button onclick="openInfoModal('terms')" class="hover:text-sky-300">Travel Information & Conditions</button></li>
+            <li><button onclick="openInfoModal('refund')" class="hover:text-sky-300">Cancellation & Refund Policy</button></li>
+            <li><button onclick="openInfoModal('privacy')" class="hover:text-sky-300">Privacy Policy</button></li>
             <li><button onclick="openInfoModal('health')" class="hover:text-sky-300">Travel & Health Information</button></li>
             <li><a href="https://vistamarecyprus.com/" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:underline">Vista Mare Cyprus (Yeni İskele)</a></li>
           </ul>
@@ -978,10 +988,10 @@
 
   <!-- Info Modal -->
   <div id="infoModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl relative">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative">
       <button onclick="document.getElementById('infoModal').classList.add('hidden')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
       <h3 id="infoModalTitle" class="text-xl font-extrabold text-slate-900 mb-3"></h3>
-      <p id="infoModalBody" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div id="infoModalBody" class="text-sm text-slate-600 leading-relaxed max-h-[65vh] overflow-y-auto pr-2" style="white-space: pre-line;"></div>
     </div>
   </div>
 
