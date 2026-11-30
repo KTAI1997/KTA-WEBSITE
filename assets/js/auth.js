@@ -167,7 +167,7 @@ function renderAuthHeader() {
       ${!isAdmin && isStaff ? `<span class="px-2 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-extrabold uppercase">AGENT</span>` : ""}
       <span class="text-xs font-semibold text-sky-200 hidden sm:inline">${escapeHTML(state.currentUser.firstName)}</span>
       <button onclick="openMyBookings()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition">My Bookings</button>
-      ${isStaff ? `<button onclick="document.getElementById('adminSection').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Admin Panel</button>` : ""}
+      ${isStaff ? `<button onclick="document.getElementById('adminSection').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">${isAdmin ? "Admin Panel" : "Staff Workspace"}</button>` : ""}
       <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">Logout</button>
     </div>
   `;
