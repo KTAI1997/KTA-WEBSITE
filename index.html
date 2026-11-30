@@ -132,10 +132,10 @@
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <div class="flex items-center gap-2.5">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950 uppercase tracking-wider">ADMIN CONSOLE</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold">K.T.A Operations & Bookings</h2>
+            <span id="adminConsoleBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950 uppercase tracking-wider">ADMIN CONSOLE</span>
+            <h2 id="adminConsoleTitle" class="text-xl sm:text-2xl font-extrabold">K.T.A Operations & Bookings</h2>
           </div>
-          <p class="text-slate-400 text-sm mt-1">Manage flights, bookings, payments to confirm, and staff.</p>
+          <p id="adminConsoleDescription" class="text-slate-400 text-sm mt-1">Manage flights, bookings, payments to confirm, and staff.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="switchAdminTab('excel')" id="adminTabExcel" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition">
@@ -148,6 +148,9 @@
           <button onclick="switchAdminTab('bookings')" id="adminTabBookings" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             PNR Bookings
           </button>
+          <button onclick="switchAdminTab('staffFlights')" id="adminTabStaffFlights" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
+            Flight Operations
+          </button>
           <button onclick="document.getElementById('adminSection').classList.add('hidden')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 hover:bg-rose-500/30">
             Hide
           </button>
@@ -155,7 +158,7 @@
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+      <div id="adminKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
           <div class="text-xs text-slate-400 font-medium">Active Flights</div>
           <div id="adminFlightCount" class="text-2xl font-extrabold text-sky-400 mt-1">0</div>
@@ -237,6 +240,7 @@
             <label class="text-xs text-slate-300">Last name<input name="lastName" required maxlength="80" autocomplete="family-name" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"></label>
             <label class="text-xs text-slate-300">Email address<input name="email" type="email" required maxlength="254" autocomplete="email" class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" placeholder="colleague@example.com"></label>
             <label class="text-xs text-slate-300">Account role<select name="role" required class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="agent">Agent</option><option value="admin">Administrator</option></select></label>
+            <label class="text-xs text-slate-300">Job title<select name="jobTitle" required class="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="">Select job title</option><option value="reservations_specialist">Reservations Specialist</option><option value="ticketing_officer">Ticketing Officer</option><option value="flight_operations_officer">Flight Operations Officer</option><option value="customer_support_specialist">Customer Support Specialist</option><option value="finance_officer">Finance Officer</option><option value="sales_representative">Sales Representative</option><option value="supervisor">Supervisor</option><option value="administration_officer">Administration Officer</option></select></label>
           </div>
           <div class="flex justify-end"><button type="submit" class="rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">Send invitation</button></div>
           <p id="staffInviteMessage" class="hidden mt-3 text-xs" role="status" aria-live="polite"></p>
@@ -266,6 +270,11 @@
         <div id="staffTasksList" class="space-y-3"><p class="text-xs text-slate-400">Open Staff Tasks to load your task list.</p></div>
       </div>
 
+      <div id="adminPaneStaffFlights" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+        <div><h3 class="text-lg font-bold text-white">Flight Operations</h3><p class="text-xs text-slate-400 mt-1">Read-only flight catalogue. Flight changes and imports remain restricted to administrators.</p></div>
+        <div id="staffFlightsList" class="space-y-3"><p class="text-xs text-slate-400">Open Flight Operations to load the catalogue.</p></div>
+      </div>
+
       <!-- Tab 4: PNR Bookings -->
       <div id="adminPaneBookings" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -292,6 +301,7 @@
             </select>
             <button
               type="button"
+              id="exportPnrsButton"
               onclick="exportPnrsCSV()"
               class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
             >
