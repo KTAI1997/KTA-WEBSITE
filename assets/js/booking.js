@@ -186,7 +186,9 @@ function renderFlightResults() {
 
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700">${escapeHTML(f.cabin)}</span>
-          <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700">${escapeHTML(f.seats)} seats left</span>
+          ${Number(f.seats) > 0
+            ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold ${Number(f.seats) <= 5 ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}">${escapeHTML(f.seats)} seats left</span>`
+            : `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700">Sold out</span>`}
         </div>
       </div>
 
@@ -195,9 +197,9 @@ function renderFlightResults() {
           <div class="text-[11px] text-slate-400">per passenger</div>
           <div class="text-2xl font-extrabold text-slate-900">${formatMoney(f.priceUSD)}</div>
         </div>
-        <button onclick="selectFlightForBooking('${escapeHTML(f.id)}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">
-          Select Flight
-        </button>
+        ${Number(f.seats) > 0
+          ? `<button onclick="selectFlightForBooking('${escapeHTML(f.id)}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">Select Flight</button>`
+          : `<button disabled class="px-5 py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed">Sold out</button>`}
       </div>
     </div>
   `;
@@ -277,6 +279,7 @@ function setFlowStep(step) {
 function selectFlightForBooking(flightId, keepVistaSelection = false) {
   const flight = state.flights.find(f => f.id === flightId);
   if (!flight) return;
+  if (Number(flight.seats) <= 0) { alert("This flight is sold out."); return; }
   state.selectedFlight = flight;
   state.discountRate = 0;
   if (!keepVistaSelection) {

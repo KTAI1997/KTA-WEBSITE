@@ -147,7 +147,7 @@ function openEditAdminFlight(flightNo) {
           <label class="text-xs font-semibold text-slate-300">Stops <input name="stops" type="number" min="0" step="1" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
           <label class="text-xs font-semibold text-slate-300">Cabin <select name="cabin" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"><option>Economy</option><option>Premium Economy</option><option>Flex</option><option>Business</option><option>First</option></select></label>
           <label class="text-xs font-semibold text-slate-300">Price (USD) <input name="priceUSD" type="number" min="1" step="0.01" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
-          <label class="text-xs font-semibold text-slate-300">Available seats <input name="seats" type="number" min="1" step="1" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300">Available seats <input name="seats" type="number" min="0" step="1" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
           <div class="sm:col-span-2 flex justify-end gap-2 pt-3">
             <button type="button" onclick="closeEditAdminFlight()" class="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">Cancel</button>
             <button type="submit" class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-extrabold text-slate-950 hover:bg-amber-300">Save changes</button>
@@ -202,8 +202,8 @@ async function saveAdminFlightEdit(event) {
       !updatedFlight.depTime || !updatedFlight.arrTime || !updatedFlight.duration ||
       !Number.isInteger(updatedFlight.stops) || updatedFlight.stops < 0 ||
       !Number.isFinite(updatedFlight.priceUSD) || updatedFlight.priceUSD <= 0 ||
-      !Number.isInteger(updatedFlight.seats) || updatedFlight.seats < 1) {
-    alert("Please check all flight details. Price and seats must be positive; stops cannot be negative.");
+      !Number.isInteger(updatedFlight.seats) || updatedFlight.seats < 0) {
+    alert("Please check all flight details. Price must be positive, seats cannot be negative (0 = sold out); stops cannot be negative.");
     return;
   }
 
