@@ -11,20 +11,21 @@ const STAFF_TITLE_LABELS = {
 };
 function getStaffPermissions() {
   const user = state.currentUser || {};
-  if (user.role === "admin") return { admin: true, tasks: true, bookings: true, confirmBookings: true, flights: true };
+  if (user.role === "admin") return { admin: true, tasks: true, bookings: true, confirmBookings: true, flights: true, finance: true };
   const title = user.jobTitle || "";
   return {
     admin: false,
     tasks: true,
     bookings: ["reservations_specialist","ticketing_officer","customer_support_specialist","sales_representative","supervisor"].includes(title),
     confirmBookings: ["reservations_specialist","ticketing_officer"].includes(title),
-    flights: ["flight_operations_officer","supervisor"].includes(title)
+    flights: ["flight_operations_officer","supervisor"].includes(title),
+    finance: ["finance_officer","supervisor"].includes(title)
   };
 }
 function canAccessStaffTab(tab) {
   const p = getStaffPermissions();
   if (p.admin) return ["excel","users","tasks","bookings"].includes(tab);
-  return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFlights" && p.flights);
+  return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFlights" && p.flights) || (tab === "staffFinance" && p.finance);
 }
 function configureStaffWorkspace() {
   const user = state.currentUser;
@@ -42,7 +43,7 @@ function configureStaffWorkspace() {
   if (kpis) kpis.classList.toggle("hidden", !p.admin);
   const visibility = {
     adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabTasks: true,
-    adminTabBookings: p.bookings && !p.admin, adminTabStaffFlights: p.flights && !p.admin
+    adminTabBookings: p.bookings && !p.admin, adminTabStaffFlights: p.flights && !p.admin, adminTabStaffFinance: p.finance && !p.admin
   };
   Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
   if (!p.admin) {
@@ -56,7 +57,7 @@ function configureStaffWorkspace() {
 
 function switchAdminTab(tab) {
   if (!canAccessStaffTab(tab)) return alert("Your job title does not have access to this area.");
-  const panes = ["excel", "users", "tasks", "bookings", "staffFlights"];
+  const panes = ["excel", "users", "tasks", "bookings", "staffFlights", "staffFinance"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -69,6 +70,7 @@ function switchAdminTab(tab) {
   if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
   if (tab === "bookings") renderAdminBookings();
   if (tab === "staffFlights") loadStaffFlightOperations().catch(err => console.error("Unable to load flight operations:", err));
+  if (tab === "staffFinance") loadStaffFinance().catch(err => console.error("Unable to load finance summary:", err));
 }
 
 function updateAdminStats() {
@@ -659,6 +661,29 @@ function showStaffTaskError(error) {
     message.classList.remove("hidden");
   }
 }
+async function loadStaffFinance() {
+  if (!getStaffPermissions().finance) throw new Error("Your job title does not have finance report access.");
+  const box = document.getElementById("staffFinanceSummary");
+  if (!box) return;
+  box.innerHTML = '<p class="text-xs text-slate-400">Loading finance summary...</p>';
+  const { data, error } = await window.ktaSupabase.rpc("get_staff_finance_summary");
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) { box.innerHTML = '<p class="text-xs text-slate-400">No finance data available.</p>'; return; }
+  const cards = [
+    ["Total bookings", row.total_bookings],
+    ["Pending bookings", row.pending_bookings],
+    ["Payments reported", row.reported_payment_count],
+    ["Confirmed bookings", row.confirmed_bookings],
+    ["Confirmed revenue (USD)", "$" + Number(row.confirmed_revenue_usd || 0).toFixed(2)],
+    ["Reported payments (USD)", "$" + Number(row.reported_payments_usd || 0).toFixed(2)],
+    ["Reported payments (EUR)", "€" + Number(row.reported_payments_eur || 0).toFixed(2)]
+  ];
+  box.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + cards.map(([label,value]) =>
+    '<div class="rounded-xl border border-white/10 bg-slate-800/70 p-4"><div class="text-xs text-slate-400">' + escapeHTML(label) + '</div><div class="mt-2 text-xl font-extrabold text-amber-300">' + escapeHTML(value) + '</div></div>'
+  ).join("") + '</div><p class="mt-4 text-xs text-slate-400">Aggregate figures only. Passenger names, contact details and individual booking records are not shown in this workspace.</p>';
+}
+
 async function loadStaffFlightOperations() {
   if (!getStaffPermissions().flights) throw new Error("Your job title does not have flight operations access.");
   const box = document.getElementById("staffFlightsList");
