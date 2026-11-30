@@ -27,7 +27,7 @@ async function loadSupabaseProfile(user) {
   if (!window.ktaSupabase || !user) return null;
   const { data, error } = await window.ktaSupabase
     .from("profiles")
-    .select("id, first_name, last_name, phone, role")
+    .select("id, first_name, last_name, phone, role, job_title, is_active")
     .eq("id", user.id)
     .single();
 
@@ -36,13 +36,15 @@ async function loadSupabaseProfile(user) {
     throw new Error("Your account is signed in, but its profile could not be loaded. Please contact support.");
   }
 
+  if (data.is_active === false) throw new Error("This staff account is inactive. Please contact an administrator.");
   return {
     id: user.id,
     email: user.email || "",
     firstName: data.first_name || "",
     lastName: data.last_name || "",
     phone: data.phone || "",
-    role: data.role || "customer"
+    role: data.role || "customer",
+    jobTitle: data.job_title || ""
   };
 }
 
@@ -65,7 +67,8 @@ async function applySupabaseSession(user) {
   if (profile.role === "admin" || profile.role === "agent") {
     const adminSection = document.getElementById("adminSection");
     if (adminSection) adminSection.classList.remove("hidden");
-    if (typeof loadAdminFlights === "function") {
+    if (typeof configureStaffWorkspace === "function") configureStaffWorkspace();
+    if (profile.role === "admin" && typeof loadAdminFlights === "function") {
       loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
     }
     if (typeof refreshStaffData === "function") refreshStaffData();
