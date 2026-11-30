@@ -43,7 +43,7 @@ function configureStaffWorkspace() {
   if (kpis) kpis.classList.toggle("hidden", !p.admin);
   const visibility = {
     adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabTasks: true,
-    adminTabBookings: p.bookings && !p.admin, adminTabStaffFlights: p.flights && !p.admin, adminTabStaffFinance: p.finance && !p.admin
+    adminTabBookings: p.admin || p.bookings, adminTabStaffFlights: p.flights && !p.admin, adminTabStaffFinance: p.finance && !p.admin
   };
   Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
   if (!p.admin) {
