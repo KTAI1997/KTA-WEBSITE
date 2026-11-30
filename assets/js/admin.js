@@ -24,7 +24,7 @@ function getStaffPermissions() {
 }
 function canAccessStaffTab(tab) {
   const p = getStaffPermissions();
-  if (p.admin) return ["excel","users","customers","tasks","bookings"].includes(tab);
+  if (p.admin) return ["excel","users","customers","tasks","bookings","staffFlights","staffFinance"].includes(tab);
   return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFlights" && p.flights) || (tab === "staffFinance" && p.finance);
 }
 function configureStaffWorkspace() {
@@ -43,7 +43,7 @@ function configureStaffWorkspace() {
   if (kpis) kpis.classList.toggle("hidden", !p.admin);
   const visibility = {
     adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabCustomers: p.admin, adminTabTasks: true,
-    adminTabBookings: p.admin || p.bookings, adminTabStaffFlights: p.flights && !p.admin, adminTabStaffFinance: p.finance && !p.admin
+    adminTabBookings: p.admin || p.bookings, adminTabStaffFlights: p.flights, adminTabStaffFinance: p.finance
   };
   Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
   if (!p.admin) {
@@ -51,8 +51,6 @@ function configureStaffWorkspace() {
     document.getElementById("adminPaneUsers")?.classList.add("hidden");
     document.getElementById("adminPaneCustomers")?.classList.add("hidden");
     switchAdminTab("tasks");
-  } else {
-    document.getElementById("adminTabStaffFlights")?.classList.add("hidden");
   }
 }
 
