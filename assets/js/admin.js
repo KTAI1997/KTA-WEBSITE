@@ -343,7 +343,7 @@ async function renderAdminUsers() {
   box.innerHTML = '<p class="text-xs text-slate-400">Loading staff accounts...</p>';
   const { data, error } = await window.ktaSupabase
     .from("profiles")
-    .select("id, first_name, last_name, role, created_at")
+    .select("id, first_name, last_name, role, is_active, created_at")
     .in("role", ["admin", "agent"])
     .order("created_at", { ascending: false });
   if (error) {
@@ -354,13 +354,40 @@ async function renderAdminUsers() {
     box.innerHTML = '<p class="text-xs text-slate-400">No staff accounts found.</p>';
     return;
   }
-  box.innerHTML = data.map(person =>
-    '<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 px-4 py-3 rounded-xl border border-white/10 text-xs">' +
-    '<div><span class="font-bold text-white">' +
-    escapeHTML([person.first_name, person.last_name].filter(Boolean).join(" ") || "Staff member") +
-    '</span><span class="text-slate-500 ml-2">' + escapeHTML(String(person.id).slice(0, 8)) + '</span></div>' +
-    '<span class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">' + escapeHTML(person.role) + '</span></div>'
-  ).join("");
+  box.innerHTML = data.map(person => {
+    const isActive = person.is_active !== false;
+    const isSelf = person.id === state.currentUser.id;
+    const fullName = [person.first_name, person.last_name].filter(Boolean).join(" ") || "Staff member";
+    return '<div class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 px-4 py-3 rounded-xl border border-white/10 text-xs">' +
+      '<div class="min-w-0"><div><span class="font-bold text-white">' + escapeHTML(fullName) + '</span>' +
+      '<span class="text-slate-500 ml-2">' + escapeHTML(String(person.id).slice(0, 8)) + '</span></div>' +
+      '<div class="mt-1 flex items-center gap-2"><span class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">' + escapeHTML(person.role) + '</span>' +
+      '<span class="px-2 py-1 rounded ' + (isActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300') + ' font-bold">' + (isActive ? 'ACTIVE' : 'INACTIVE') + '</span></div></div>' +
+      '<button type="button" ' + (isSelf ? 'disabled title="You cannot change your own account status"' : '') +
+      ' onclick="toggleStaffAccountStatus(\'' + escapeHTML(person.id) + '\',' + (!isActive) + ')" class="px-3 py-2 rounded-lg font-bold ' +
+      (isActive ? 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200') +
+      (isSelf ? ' opacity-40 cursor-not-allowed' : '') + '">' + (isActive ? 'Deactivate' : 'Activate') + '</button></div>';
+  }).join("");
+}
+
+async function toggleStaffAccountStatus(userId, active) {
+  if (!state.currentUser || state.currentUser.role !== "admin") return alert("Administrator access required.");
+  const action = active ? "activate" : "deactivate";
+  if (!window.confirm("Are you sure you want to " + action + " this staff account?")) return;
+  const box = document.getElementById("adminUsersList");
+  if (box) box.innerHTML = '<p class="text-xs text-slate-400">Updating staff account...</p>';
+  try {
+    const { data, error } = await window.ktaSupabase.functions.invoke("manage-staff-status", {
+      body: { userId, active }
+    });
+    if (error) throw error;
+    if (!data || !data.success) throw new Error(data?.error || "Could not update staff account.");
+    await renderAdminUsers();
+    alert("Staff account " + (active ? "activated" : "deactivated") + " successfully.");
+  } catch (error) {
+    await renderAdminUsers();
+    alert("Could not " + action + " staff account: " + (error.message || "Unknown error"));
+  }
 }
 
 async function inviteStaffMember(event) {
@@ -557,7 +584,7 @@ async function loadStaffTasks() {
   if (list) list.innerHTML = '<p class="text-xs text-slate-400">Loading tasks...</p>';
   let staff = [];
   if (state.currentUser.role === "admin") {
-    const staffResult = await client.from("profiles").select("id, first_name, last_name, role").in("role", ["admin", "agent"]).order("first_name", { ascending: true });
+    const staffResult = await client.from("profiles").select("id, first_name, last_name, role").in("role", ["admin", "agent"]).eq("is_active", true).order("first_name", { ascending: true });
     if (staffResult.error) throw staffResult.error;
     staff = staffResult.data || [];
     const select = document.getElementById("staffTaskAssignee");
