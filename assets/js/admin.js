@@ -417,13 +417,31 @@ async function renderAdminUsers() {
     return '<div class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 px-4 py-3 rounded-xl border border-white/10 text-xs">' +
       '<div class="min-w-0"><div><span class="font-bold text-white">' + escapeHTML(fullName) + '</span>' +
       '<span class="text-slate-500 ml-2">' + escapeHTML(String(person.id).slice(0, 8)) + '</span></div>' +
-      '<div class="mt-1 flex items-center gap-2"><span class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">' + escapeHTML(person.role) + '</span>' +
-      '<span class="px-2 py-1 rounded ' + (isActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300') + ' font-bold">' + (isActive ? 'ACTIVE' : 'INACTIVE') + '</span></div></div>' +
+      '<div class="mt-1 flex flex-wrap items-center gap-2"><span class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">' + escapeHTML(person.role) + '</span>' +
+      '<span class="px-2 py-1 rounded ' + (isActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300') + ' font-bold">' + (isActive ? 'ACTIVE' : 'INACTIVE') + '</span>' +
+      (person.role === "agent" ? '<select aria-label="Staff job title" onchange="updateStaffJobTitle(\'' + escapeHTML(person.id) + '\', this.value)" class="mt-1 rounded-lg border border-white/15 bg-slate-900 px-2 py-1 text-[11px] text-white"><option value="">Select job title</option>' + Object.entries(STAFF_TITLE_LABELS).map(([value,label]) => '<option value="' + value + '"' + (person.job_title === value ? ' selected' : '') + '>' + escapeHTML(label) + '</option>').join("") + '</select>' : '<span class="text-slate-400">' + escapeHTML(STAFF_TITLE_LABELS[person.job_title] || "Administrator") + '</span>') +
+      '</div></div>' +
       '<button type="button" ' + (isSelf ? 'disabled title="You cannot change your own account status"' : '') +
       ' onclick="toggleStaffAccountStatus(\'' + escapeHTML(person.id) + '\',' + (!isActive) + ')" class="px-3 py-2 rounded-lg font-bold ' +
       (isActive ? 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200') +
       (isSelf ? ' opacity-40 cursor-not-allowed' : '') + '">' + (isActive ? 'Deactivate' : 'Activate') + '</button></div>';
   }).join("");
+}
+
+async function updateStaffJobTitle(userId, jobTitle) {
+  if (!state.currentUser || state.currentUser.role !== "admin") return alert("Administrator access required.");
+  try {
+    const { data, error } = await window.ktaSupabase.functions.invoke("manage-staff-status", {
+      body: { userId, jobTitle: jobTitle || null }
+    });
+    if (error) throw error;
+    if (!data || !data.success) throw new Error(data?.error || "Could not update job title.");
+    await renderAdminUsers();
+    alert("Staff job title updated.");
+  } catch (error) {
+    alert("Could not update job title: " + (error.message || "Unknown error"));
+    await renderAdminUsers();
+  }
 }
 
 async function toggleStaffAccountStatus(userId, active) {
@@ -467,7 +485,8 @@ async function inviteStaffMember(event) {
         firstName: String(values.get("firstName") || "").trim(),
         lastName: String(values.get("lastName") || "").trim(),
         email: String(values.get("email") || "").trim().toLowerCase(),
-        role: String(values.get("role") || "agent")
+        role: String(values.get("role") || "agent"),
+        jobTitle: String(values.get("jobTitle") || "")
       }
     });
     if (error) throw error;
