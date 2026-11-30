@@ -676,24 +676,8 @@
       <!-- STEP 3: Tranzilla Credit Card Checkout -->
       <div id="step3Pane" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form id="paymentForm" onsubmit="processTranzillaPayment(event)" class="lg:col-span-2 space-y-5">
-            <!-- Tranzilla Security Header -->
-            <div id="paymentPendingHeader" class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 text-white px-4 py-3 rounded-2xl">
-              <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center font-extrabold text-sm">!</span>
-                <div>
-                  <div class="text-xs font-extrabold tracking-wide">ONLINE PAYMENT ACTIVATION PENDING</div>
-                  <div class="text-[11px] text-slate-300">Secure Tranzilla server integration is not yet connected.</div>
-                </div>
-              </div>
-              <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 text-[11px] font-bold text-amber-200">Not accepting payments</span>
-            </div>
-
-            <div id="paymentPendingNotice" class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm text-amber-950">
-              <strong>Online checkout is not active yet.</strong> Please do not enter or send card details on this page. No payment will be processed and no PNR or e-ticket can be issued here until K.T.A's secure server-side Tranzilla integration and ticketing service are connected. For booking assistance, contact <strong>+972 3 510 05 99</strong> or <strong>service@ktair.net</strong>.
-            </div>
-
-                        <div id="livePaymentPanel" class="hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <form id="paymentForm" onsubmit="event.preventDefault()" class="lg:col-span-2 space-y-5">
+            <div id="livePaymentPanel" class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
               <div class="flex flex-wrap items-center gap-3">
                 <label for="payCurrency" class="text-sm font-bold text-slate-700">Pay in</label>
                 <select id="payCurrency" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
@@ -711,82 +695,6 @@
 
             <div id="reservationNotice" class="hidden bg-emerald-50 border border-emerald-300 rounded-2xl p-4 text-sm text-emerald-950" role="status"></div>
 
-            <!-- Card entry is intentionally removed until hosted Tranzilla checkout is integrated. -->
-            <div class="hidden" aria-hidden="true">
-              <div id="card3D" class="card-3d relative h-52 w-full rounded-2xl shadow-2xl">
-                <!-- Front -->
-                <div class="card-face absolute inset-0 rounded-2xl bg-gradient-to-br from-[#0f295a] via-[#17469e] to-[#0891b2] text-white p-6 flex flex-col justify-between">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold tracking-widest uppercase text-sky-200">K.T.A • TRANZILLA</span>
-                    <span id="cardBrandBadge" class="px-2.5 py-0.5 rounded bg-white/15 text-xs font-extrabold tracking-wider">CARD</span>
-                  </div>
-                  <div id="previewCardNumber" class="text-xl sm:text-2xl font-mono tracking-widest font-bold">
-                    •••• •••• •••• ••••
-                  </div>
-                  <div class="flex items-end justify-between text-xs">
-                    <div>
-                      <div class="text-sky-200/80 text-[10px] uppercase">Card Holder</div>
-                      <div id="previewCardHolder" class="font-bold tracking-wide uppercase text-sm mt-0.5">FULL NAME</div>
-                    </div>
-                    <div class="text-right">
-                      <div class="text-sky-200/80 text-[10px] uppercase">Expires</div>
-                      <div id="previewCardExpiry" class="font-mono font-bold text-sm mt-0.5">MM/YY</div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Back -->
-                <div class="card-face card-back absolute inset-0 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 text-white flex flex-col justify-between py-5">
-                  <div class="w-full h-10 bg-black/80 mt-2"></div>
-                  <div class="px-6">
-                    <div class="text-[10px] uppercase text-slate-400 mb-1 text-right">Security Code (CVV)</div>
-                    <div id="previewCardCvv" class="bg-white text-slate-900 font-mono font-bold text-right px-3 py-1.5 rounded text-sm">
-                      •••
-                    </div>
-                  </div>
-                  <div class="px-6 text-[10px] text-slate-400">Encrypted Tranzilla Tokenization • No CVV Stored</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Card Inputs are disabled until secure hosted checkout is deployed. -->
-            <div class="hidden">
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-bold text-slate-600 mb-1">Cardholder Name</label>
-                <input id="cardHolderInput" type="text" required autocomplete="cc-name" placeholder="Name on Card" oninput="updateCardPreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold uppercase" />
-              </div>
-
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-bold text-slate-600 mb-1">Card Number</label>
-                <input id="cardNumberInput" type="text" maxlength="19" required autocomplete="cc-number" placeholder="1234 5678 9012 3456" oninput="formatAndPreviewCardNumber()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Expiry Date (MM/YY)</label>
-                <input id="cardExpiryInput" type="text" maxlength="5" required autocomplete="cc-exp" placeholder="08/28" oninput="formatAndPreviewExpiry()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">CVV / CVC</label>
-                <input id="cardCvvInput" type="password" maxlength="4" required autocomplete="cc-csc" placeholder="•••" onfocus="flipCard(true)" onblur="flipCard(false)" oninput="updateCardPreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">ID / Passport (Tranzilla Verification)</label>
-                <input id="cardOwnerIdInput" type="text" required placeholder="ID or Passport Number" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Installments (Tashlumim)</label>
-                <select id="tranzillaInstallments" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold">
-                  <option value="1">1 Payment (Regular)</option>
-                  <option value="2">2 Installments</option>
-                  <option value="3">3 Installments</option>
-                  <option value="6">6 Installments</option>
-                </select>
-              </div>
-            </div>
-
             <!-- Promo Code -->
             <div class="flex gap-2">
               <input id="promoCodeInput" type="text" placeholder="Promo code (try KTA10 for 10% off)" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm uppercase font-semibold" />
@@ -799,9 +707,6 @@
             <div class="flex items-center justify-between pt-2">
               <button type="button" onclick="setFlowStep(2)" class="px-5 py-2.5 rounded-xl border border-slate-200 font-bold text-sm text-slate-700 hover:bg-slate-50">
                 ← Back
-              </button>
-              <button id="tranzillaPayBtn" type="button" disabled aria-disabled="true" class="px-7 py-3.5 rounded-xl bg-slate-400 text-white font-extrabold text-sm cursor-not-allowed">
-                Online Payment Not Yet Available
               </button>
             </div>
           </form>

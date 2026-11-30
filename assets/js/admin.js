@@ -491,7 +491,11 @@ async function inviteStaffMember(event) {
         jobTitle: String(values.get("jobTitle") || "")
       }
     });
-    if (error) throw error;
+    if (error) {
+      let detail = error.message;
+      try { const body = await error.context.json(); if (body && body.error) detail = body.error; } catch (_) {}
+      throw new Error(detail);
+    }
     if (!data || !data.success) throw new Error(data?.error || "Invitation could not be sent.");
     form.reset();
     if (status) {

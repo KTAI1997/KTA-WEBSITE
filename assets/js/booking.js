@@ -449,51 +449,12 @@ async function goToPaymentStep(e) {
     }
   }
   if (notice) {
-    notice.textContent = PAYMENTS_ENABLED
-      ? `Reservation request received. Reference: ${state.lastSavedRef}. You can pay now below, or K.T.A will contact you at ${state.contact.email}.`
-      : `Reservation request received. Reference: ${state.lastSavedRef}. No payment has been taken. K.T.A will contact you at ${state.contact.email} to confirm availability and complete payment.`;
+    notice.textContent = `Reservation request received. Reference: ${state.lastSavedRef}. You can pay now below, or K.T.A will contact you at ${state.contact.email}.`;
     notice.classList.remove("hidden");
   }
-  applyPaymentsMode();
   renderOrderSummary("summaryStep3");
   setFlowStep(3);
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
-}
-
-function flipCard(isBack) {
-  document.getElementById("card3D").classList.toggle("flipped", isBack);
-}
-
-function formatAndPreviewCardNumber() {
-  const input = document.getElementById("cardNumberInput");
-  const digits = input.value.replace(/\D/g, "").slice(0, 16);
-  const grouped = digits.replace(/(.{4})/g, "$1 ").trim();
-  input.value = grouped;
-
-  const brandBadge = document.getElementById("cardBrandBadge");
-  if (digits.startsWith("4")) brandBadge.textContent = "VISA";
-  else if (/^5[1-5]/.test(digits) || /^2[2-7]/.test(digits)) brandBadge.textContent = "MASTERCARD";
-  else if (/^3[47]/.test(digits)) brandBadge.textContent = "AMEX";
-  else brandBadge.textContent = "CARD";
-
-  document.getElementById("previewCardNumber").textContent = grouped || "•••• •••• •••• ••••";
-}
-
-function formatAndPreviewExpiry() {
-  const input = document.getElementById("cardExpiryInput");
-  let digits = input.value.replace(/\D/g, "").slice(0, 4);
-  if (digits.length >= 3) {
-    digits = digits.slice(0, 2) + "/" + digits.slice(2);
-  }
-  input.value = digits;
-  document.getElementById("previewCardExpiry").textContent = digits || "MM/YY";
-}
-
-function updateCardPreview() {
-  const holder = document.getElementById("cardHolderInput").value.trim();
-  const cvv = document.getElementById("cardCvvInput").value.trim();
-  document.getElementById("previewCardHolder").textContent = holder || "FULL NAME";
-  document.getElementById("previewCardCvv").textContent = cvv ? "•".repeat(cvv.length) : "•••";
 }
 
 function applyPromoCode() {
@@ -512,157 +473,6 @@ function applyPromoCode() {
 }
 
 // Luhn check for card number validation before Tranzilla dispatch
-function passesLuhnCheck(numStr) {
-  let sum = 0;
-  let shouldDouble = false;
-  for (let i = numStr.length - 1; i >= 0; i--) {
-    let digit = parseInt(numStr.charAt(i), 10);
-    if (shouldDouble) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-    shouldDouble = !shouldDouble;
-  }
-  return sum % 10 === 0;
-}
-
-// Payments remain disabled until a verified server-side Tranzilla integration
-// and airline booking/ticketing service are deployed. Never simulate authorization.
-async function dispatchToTranzillaGateway() {
-  throw new Error(
-    "Online payment is not available yet. No payment has been taken and no ticket has been issued. Please contact K.T.A for assistance."
-  );
-}
-
-async function processTranzillaPayment(e) {
-  e.preventDefault();
-  // Fail closed: this static GitHub Pages app cannot securely authorize payments,
-  // verify gateway callbacks, create airline PNRs, or issue e-tickets.
-  alert("Online payment is temporarily unavailable. No payment has been taken and no ticket has been issued. Please contact K.T.A for assistance.");
-  return;
-
-  const cardNum = document.getElementById("cardNumberInput").value.replace(/\s/g, "");
-  if (cardNum.length < 13 || !passesLuhnCheck(cardNum)) {
-    alert("Card number failed validation (Luhn check). Please enter a valid card number.");
-    return;
-  }
-
-  const payBtn = document.getElementById("tranzillaPayBtn");
-  payBtn.disabled = true;
-  payBtn.textContent = "Authorizing with Tranzilla...";
-
-  try {
-    const totals = calculateTotalsUSD();
-    const installments = document.getElementById("tranzillaInstallments").value;
-    const tzResponse = await dispatchToTranzillaGateway({
-      supplier: state.tranzilla.terminal,
-      currency: state.currency === "EUR" ? 978 : 840,
-      sum: totals.totalUSD,
-      cred_type: installments === "1" ? 1 : 8,
-      npay: installments,
-      last4: cardNum.slice(-4),
-      email: state.contact.email
-    });
-
-    const pnr = secureRandomCode("KTA", 5);
-    const ticketNo = "376-" + Math.floor(1000000000 + (window.crypto.getRandomValues(new Uint32Array(1))[0] % 8999999999));
-    const departDate = document.getElementById("searchDepart").value;
-    const vistaUnit = state.selectedVistaMare ? VISTA_MARE_UNITS.find(u => u.id === state.selectedVistaMare.unitId) : null;
-
-    // Clear sensitive inputs immediately from DOM memory
-    document.getElementById("cardNumberInput").value = "";
-    document.getElementById("cardCvvInput").value = "";
-    updateCardPreview();
-
-    const booking = {
-      pnr,
-      ticketNo,
-      tranzillaRef: tzResponse.confirmationCode,
-      tranzillaTerminal: tzResponse.terminal,
-      flight: state.selectedFlight,
-      vistaStay: vistaUnit ? {
-        unitName: vistaUnit.name,
-        nights: state.selectedVistaMare.nights,
-        transfer: state.selectedVistaMare.transfer
-      } : null,
-      departDate,
-      passengers: state.passengers,
-      contact: state.contact,
-      last4: cardNum.slice(-4),
-      totalUSD: totals.totalUSD,
-      createdAt: new Date().toLocaleString()
-    };
-
-    state.bookings.unshift(booking);
-    saveBookings();
-    updateAdminStats();
-    logSecurityEvent(`Tranzilla Tx ${booking.tranzillaRef} approved for PNR ${pnr}`);
-
-    document.getElementById("ticketConfirmationBox").innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-200 pb-4 mb-4">
-        <div>
-          <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold uppercase">Tranzilla Approved • Ticket Issued</span>
-          <h3 class="text-2xl font-extrabold text-slate-900 mt-2">PNR Reference: <span class="text-blue-700 font-mono">${escapeHTML(pnr)}</span></h3>
-          <p class="text-xs text-slate-600 mt-0.5">
-            E-Ticket: <span class="font-mono font-bold">${escapeHTML(ticketNo)}</span> • Tranzilla Auth: <span class="font-mono font-bold text-teal-700">${escapeHTML(booking.tranzillaRef)}</span> • Card •••• ${escapeHTML(booking.last4)}
-          </p>
-        </div>
-        <div class="text-right">
-          <div class="text-xs text-slate-500">Total Paid</div>
-          <div class="text-2xl font-extrabold text-emerald-700">${formatMoney(booking.totalUSD)}</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-5">
-        <div class="bg-white rounded-xl p-4 border border-emerald-100">
-          <div class="text-xs font-bold text-slate-400 uppercase mb-1">Flight Itinerary</div>
-          <div class="font-extrabold text-slate-900">${escapeHTML(booking.flight.from)} → ${escapeHTML(booking.flight.to)} (${escapeHTML(booking.flight.flightNo)})</div>
-          <div class="text-xs text-slate-600 mt-1">${escapeHTML(booking.flight.airline)} • Date: ${escapeHTML(booking.departDate)}</div>
-          <div class="text-xs text-slate-600">Departure: ${escapeHTML(booking.flight.depTime)} • Arrival: ${escapeHTML(booking.flight.arrTime)} (${escapeHTML(booking.flight.cabin)})</div>
-          ${booking.vistaStay ? `
-            <div class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-teal-800 font-bold">
-              🏨 Vista Mare Cyprus: ${escapeHTML(booking.vistaStay.unitName)} (${booking.vistaStay.nights} nights${booking.vistaStay.transfer ? " + LCA Airport Pick-up" : ""})
-            </div>` : ""}
-        </div>
-
-        <div class="bg-white rounded-xl p-4 border border-emerald-100">
-          <div class="text-xs font-bold text-slate-400 uppercase mb-1">Passengers</div>
-          <ul class="space-y-1 text-xs text-slate-700">
-            ${booking.passengers.map(p => `<li class="font-semibold">• ${escapeHTML(p.firstName)} ${escapeHTML(p.lastName)} <span class="text-slate-400">(${escapeHTML(p.type)}, Doc: ${escapeHTML(p.doc)})</span></li>`).join("")}
-          </ul>
-        </div>
-      </div>
-
-      <div class="mb-5 bg-white rounded-xl p-4 border border-emerald-200 text-xs text-slate-700">
-        <div class="font-extrabold text-slate-900 mb-1.5">Before You Fly — Passenger Checklist</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div>1. Arrive at the airport at least <strong>3 hours</strong> before international departure with a valid passport.</div>
-          <div>2. Keep your <strong>PNR (${escapeHTML(pnr)})</strong> and E-Ticket ready for check-in & boarding pass lookup.</div>
-          <div>3. Need help? Call <strong>+972 3 510 05 99</strong> or email <strong>service@ktair.net</strong>.</div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap gap-3">
-        <button onclick="lookupPNRDirectly('${escapeHTML(pnr)}', '${escapeHTML(booking.passengers[0]?.lastName || "")}')" class="px-5 py-2.5 rounded-xl bg-[#0b1936] hover:bg-slate-800 text-white font-bold text-xs">
-          Verify in Find Reservation
-        </button>
-        <button onclick="resetHome()" class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-bold text-xs">
-          Book Another Flight
-        </button>
-      </div>
-    `;
-
-    setFlowStep(4);
-    document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
-  } catch (err) {
-    alert("Tranzilla Error: " + err.message);
-  } finally {
-    payBtn.disabled = false;
-    payBtn.textContent = "Pay via Tranzilla & Issue Ticket";
-  }
-}
-
 function lookupPNRDirectly(pnr, lastName) {
   switchSearchTab("find");
   document.getElementById("pnrInput").value = pnr;
@@ -862,16 +672,6 @@ function downloadCurrentHTMLFile() {
 
 
 // ---------- Tranzila hosted payment (server computes the amount) ----------
-function applyPaymentsMode() {
-  const live = typeof PAYMENTS_ENABLED !== "undefined" && PAYMENTS_ENABLED;
-  document.getElementById("livePaymentPanel")?.classList.toggle("hidden", !live);
-  document.getElementById("paymentPendingNotice")?.classList.toggle("hidden", live);
-  document.getElementById("paymentPendingHeader")?.classList.toggle("hidden", live);
-  document.getElementById("tranzillaPayBtn")?.classList.toggle("hidden", live);
-  const cur = document.getElementById("payCurrency");
-  if (cur && !cur.dataset.touched) cur.value = state.currency === "EUR" ? "EUR" : "USD";
-}
-
 function showPaymentMessage(text, kind) {
   const box = document.getElementById("paymentStatusMsg");
   if (!box) return;
