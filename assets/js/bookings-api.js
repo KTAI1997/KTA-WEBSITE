@@ -85,7 +85,7 @@ async function loadAdminUsers() {
   if (!client) return;
   const { data, error } = await client
     .from("profiles")
-    .select("id, first_name, last_name, phone, role, created_at")
+    .select("id, first_name, last_name, phone, role, job_title, created_at")
     .order("created_at", { ascending: false });
   if (error) {
     console.error("Unable to load users:", error.message);
@@ -101,10 +101,18 @@ async function loadAdminUsers() {
 }
 
 async function refreshStaffData() {
-  await Promise.all([loadRemoteBookings(), loadAdminUsers()]);
-  updateAdminStats();
-  renderAdminUsers();
-  renderAdminBookings();
+  const permissions = typeof getStaffPermissions === "function"
+    ? getStaffPermissions()
+    : { admin: state.currentUser?.role === "admin", bookings: state.currentUser?.role === "admin" };
+  const jobs = [];
+  if (permissions.bookings) jobs.push(loadRemoteBookings());
+  else state.bookings = [];
+  if (permissions.admin) jobs.push(loadAdminUsers());
+  else state.users = [];
+  await Promise.all(jobs);
+  if (permissions.admin) updateAdminStats();
+  if (permissions.admin) renderAdminUsers();
+  if (permissions.bookings) renderAdminBookings();
 }
 
 
