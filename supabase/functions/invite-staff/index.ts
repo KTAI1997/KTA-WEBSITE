@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     return response({ error: "Only administrators can invite staff" }, 403);
   }
 
-  let input: { email?: string; firstName?: string; lastName?: string; role?: string };
+  let input: { email?: string; firstName?: string; lastName?: string; role?: string; jobTitle?: string };
   try {
     input = await req.json();
   } catch {
@@ -59,6 +59,12 @@ Deno.serve(async (req: Request) => {
   const firstName = String(input.firstName || "").trim();
   const lastName = String(input.lastName || "").trim();
   const role = String(input.role || "agent");
+  const jobTitle = String(input.jobTitle || "");
+  const allowedJobTitles = [
+    "reservations_specialist", "ticketing_officer", "flight_operations_officer",
+    "customer_support_specialist", "finance_officer", "sales_representative",
+    "supervisor", "administration_officer"
+  ];
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return response({ error: "Enter a valid email address" }, 400);
   }
@@ -66,6 +72,8 @@ Deno.serve(async (req: Request) => {
     return response({ error: "First and last name are required" }, 400);
   }
   if (!["agent", "admin"].includes(role)) return response({ error: "Invalid staff role" }, 400);
+  if (role === "agent" && !allowedJobTitles.includes(jobTitle)) return response({ error: "Select a valid staff job title" }, 400);
+  if (role === "admin" && jobTitle && !allowedJobTitles.includes(jobTitle)) return response({ error: "Invalid job title" }, 400);
 
   const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
     data: { first_name: firstName, last_name: lastName },
@@ -77,7 +85,7 @@ Deno.serve(async (req: Request) => {
 
   const { error: profileError } = await adminClient
     .from("profiles")
-    .update({ first_name: firstName, last_name: lastName, role, updated_at: new Date().toISOString() })
+    .update({ first_name: firstName, last_name: lastName, role, job_title: jobTitle || null, updated_at: new Date().toISOString() })
     .eq("id", inviteData.user.id);
   if (profileError) {
     return response({ error: "Invitation was created, but staff role assignment failed. Contact the administrator." }, 500);
