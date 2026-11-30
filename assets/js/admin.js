@@ -1,7 +1,62 @@
-// Admin console: flights Excel import, users, PNR list
+// Admin console and role-limited staff workspace.
+const STAFF_TITLE_LABELS = {
+  reservations_specialist: "Reservations Specialist",
+  ticketing_officer: "Ticketing Officer",
+  flight_operations_officer: "Flight Operations Officer",
+  customer_support_specialist: "Customer Support Specialist",
+  finance_officer: "Finance Officer",
+  sales_representative: "Sales Representative",
+  supervisor: "Supervisor",
+  administration_officer: "Administration Officer"
+};
+function getStaffPermissions() {
+  const user = state.currentUser || {};
+  if (user.role === "admin") return { admin: true, tasks: true, bookings: true, confirmBookings: true, flights: true };
+  const title = user.jobTitle || "";
+  return {
+    admin: false,
+    tasks: true,
+    bookings: ["reservations_specialist","ticketing_officer","customer_support_specialist","sales_representative","supervisor"].includes(title),
+    confirmBookings: ["reservations_specialist","ticketing_officer"].includes(title),
+    flights: ["flight_operations_officer","supervisor"].includes(title)
+  };
+}
+function canAccessStaffTab(tab) {
+  const p = getStaffPermissions();
+  if (p.admin) return ["excel","users","tasks","bookings"].includes(tab);
+  return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFlights" && p.flights);
+}
+function configureStaffWorkspace() {
+  const user = state.currentUser;
+  if (!user || !["admin","agent"].includes(user.role)) return;
+  const p = getStaffPermissions();
+  const badge = document.getElementById("adminConsoleBadge");
+  const heading = document.getElementById("adminConsoleTitle");
+  const description = document.getElementById("adminConsoleDescription");
+  const kpis = document.getElementById("adminKpiGrid");
+  if (badge) badge.textContent = p.admin ? "ADMIN CONSOLE" : "STAFF WORKSPACE";
+  if (heading) heading.textContent = p.admin ? "K.T.A Operations & Bookings" : "K.T.A Staff Workspace";
+  if (description) description.textContent = p.admin
+    ? "Manage flights, bookings, payments, and staff."
+    : (STAFF_TITLE_LABELS[user.jobTitle] || "Staff member") + " · Access is limited to your assigned work areas.";
+  if (kpis) kpis.classList.toggle("hidden", !p.admin);
+  const visibility = {
+    adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabTasks: true,
+    adminTabBookings: p.bookings && !p.admin, adminTabStaffFlights: p.flights && !p.admin
+  };
+  Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
+  if (!p.admin) {
+    document.getElementById("adminPaneExcel")?.classList.add("hidden");
+    document.getElementById("adminPaneUsers")?.classList.add("hidden");
+    switchAdminTab("tasks");
+  } else {
+    document.getElementById("adminTabStaffFlights")?.classList.add("hidden");
+  }
+}
 
 function switchAdminTab(tab) {
-  const panes = ["excel", "users", "tasks", "bookings"];
+  if (!canAccessStaffTab(tab)) return alert("Your job title does not have access to this area.");
+  const panes = ["excel", "users", "tasks", "bookings", "staffFlights"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -13,6 +68,7 @@ function switchAdminTab(tab) {
   if (tab === "users") renderAdminUsers();
   if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
   if (tab === "bookings") renderAdminBookings();
+  if (tab === "staffFlights") loadStaffFlightOperations().catch(err => console.error("Unable to load flight operations:", err));
 }
 
 function updateAdminStats() {
@@ -343,7 +399,7 @@ async function renderAdminUsers() {
   box.innerHTML = '<p class="text-xs text-slate-400">Loading staff accounts...</p>';
   const { data, error } = await window.ktaSupabase
     .from("profiles")
-    .select("id, first_name, last_name, role, is_active, created_at")
+    .select("id, first_name, last_name, role, job_title, is_active, created_at")
     .in("role", ["admin", "agent"])
     .order("created_at", { ascending: false });
   if (error) {
