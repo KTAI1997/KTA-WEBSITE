@@ -24,7 +24,7 @@ function getStaffPermissions() {
 }
 function canAccessStaffTab(tab) {
   const p = getStaffPermissions();
-  if (p.admin) return ["excel","users","tasks","bookings"].includes(tab);
+  if (p.admin) return ["excel","users","customers","tasks","bookings"].includes(tab);
   return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFlights" && p.flights) || (tab === "staffFinance" && p.finance);
 }
 function configureStaffWorkspace() {
@@ -42,13 +42,14 @@ function configureStaffWorkspace() {
     : (STAFF_TITLE_LABELS[user.jobTitle] || "Staff member") + " · Access is limited to your assigned work areas.";
   if (kpis) kpis.classList.toggle("hidden", !p.admin);
   const visibility = {
-    adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabTasks: true,
+    adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabCustomers: p.admin, adminTabTasks: true,
     adminTabBookings: p.admin || p.bookings, adminTabStaffFlights: p.flights && !p.admin, adminTabStaffFinance: p.finance && !p.admin
   };
   Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
   if (!p.admin) {
     document.getElementById("adminPaneExcel")?.classList.add("hidden");
     document.getElementById("adminPaneUsers")?.classList.add("hidden");
+    document.getElementById("adminPaneCustomers")?.classList.add("hidden");
     switchAdminTab("tasks");
   } else {
     document.getElementById("adminTabStaffFlights")?.classList.add("hidden");
@@ -57,7 +58,7 @@ function configureStaffWorkspace() {
 
 function switchAdminTab(tab) {
   if (!canAccessStaffTab(tab)) return alert("Your job title does not have access to this area.");
-  const panes = ["excel", "users", "tasks", "bookings", "staffFlights", "staffFinance"];
+  const panes = ["excel", "users", "customers", "tasks", "bookings", "staffFlights", "staffFinance"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -67,6 +68,7 @@ function switchAdminTab(tab) {
   });
   if (tab === "excel") loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
   if (tab === "users") renderAdminUsers();
+  if (tab === "customers") loadAccounts();
   if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
   if (tab === "bookings") renderAdminBookings();
   if (tab === "staffFlights") loadStaffFlightOperations().catch(err => console.error("Unable to load flight operations:", err));
@@ -801,4 +803,39 @@ async function confirmBookingPrompt(bookingId) {
     .then(res => { if (res.error) alert("Booking confirmed, but the customer e-mail could not be sent. Please email the PNR manually."); })
     .catch(() => alert("Booking confirmed, but the customer e-mail could not be sent. Please email the PNR manually."));
   await refreshStaffData();
+}
+
+
+// ---------- Customers & accounts (admin only, via Edge Function) ----------
+async function loadAccounts() {
+  const status = document.getElementById("accountsStatus");
+  if (status) status.textContent = "Loading accounts…";
+  const { data, error } = await window.ktaSupabase.functions.invoke("list-accounts", { body: {} });
+  if (error || !data || !data.accounts) {
+    let msg = "Could not load accounts.";
+    try { const body = await error.context.json(); if (body && body.error) msg = body.error; } catch (_) {}
+    if (status) status.textContent = msg;
+    return;
+  }
+  state.accounts = data.accounts;
+  if (status) status.textContent = data.truncated ? "Showing the first 1,000 accounts." : "";
+  renderAccounts();
+}
+
+function renderAccounts() {
+  const body = document.getElementById("accountsTable");
+  if (!body) return;
+  const q = (document.getElementById("accountSearch")?.value || "").trim().toLowerCase();
+  const rows = (state.accounts || []).filter(a =>
+    !q || [a.firstName, a.lastName, a.email, a.phone, a.role].join(" ").toLowerCase().includes(q));
+  const date = v => v ? new Date(v).toLocaleDateString() : "never";
+  body.innerHTML = rows.length ? rows.map(a => `
+    <tr class="border-t border-white/10">
+      <td class="py-2 pr-3 font-semibold text-white">${escapeHTML([a.firstName, a.lastName].filter(Boolean).join(" ") || "-")}</td>
+      <td class="py-2 pr-3 font-mono text-slate-200">${escapeHTML(a.email)}${a.confirmed ? "" : ' <span class="text-amber-300">(unverified)</span>'}</td>
+      <td class="py-2 pr-3 text-slate-300">${escapeHTML(a.phone || "-")}</td>
+      <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">${escapeHTML(a.role)}</span>${a.isActive ? "" : ' <span class="text-rose-300">inactive</span>'}</td>
+      <td class="py-2 pr-3 text-slate-300">${escapeHTML(date(a.createdAt))}</td>
+      <td class="py-2 text-slate-300">${escapeHTML(date(a.lastSignInAt))}</td>
+    </tr>`).join("") : '<tr><td colspan="6" class="py-3 text-slate-400">No matching accounts.</td></tr>';
 }

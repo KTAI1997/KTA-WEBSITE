@@ -144,6 +144,9 @@
           <button onclick="switchAdminTab('users')" id="adminTabUsers" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             Users & Roles
           </button>
+          <button onclick="switchAdminTab('customers')" id="adminTabCustomers" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
+            Customers
+          </button>
           <button onclick="switchAdminTab('tasks')" id="adminTabTasks" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">Staff Tasks</button>
           <button onclick="switchAdminTab('bookings')" id="adminTabBookings" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             PNR Bookings
@@ -225,6 +228,25 @@
               </tr>
             </thead>
             <tbody id="adminFlightsTableBody" class="divide-y divide-white/5 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Customers & accounts (admin only) -->
+      <div id="adminPaneCustomers" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+        <div>
+          <h3 class="text-lg font-bold mb-1">Customers & Accounts</h3>
+          <p class="text-xs text-slate-400">Everyone registered on the website, including e-mail, role and last sign-in. Use the search to check whether an address is already registered.</p>
+        </div>
+        <input id="accountSearch" type="search" oninput="renderAccounts()" placeholder="Search name, e-mail, phone or role" class="w-full md:w-96 rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" />
+        <div id="accountsStatus" class="text-xs text-slate-300"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 uppercase text-[11px]"><tr>
+              <th class="py-2 pr-3">Name</th><th class="py-2 pr-3">E-mail</th><th class="py-2 pr-3">Phone</th>
+              <th class="py-2 pr-3">Role</th><th class="py-2 pr-3">Registered</th><th class="py-2">Last sign-in</th>
+            </tr></thead>
+            <tbody id="accountsTable"></tbody>
           </table>
         </div>
       </div>
