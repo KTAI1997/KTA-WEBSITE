@@ -43,8 +43,8 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data: callerProfile, error: callerError } = await adminClient
-    .from("profiles").select("role").eq("id", authData.user.id).single();
-  if (callerError || callerProfile?.role !== "admin") {
+    .from("profiles").select("role,is_active").eq("id", authData.user.id).single();
+  if (callerError || callerProfile?.role !== "admin" || callerProfile?.is_active === false) {
     return response({ error: "Only administrators can invite staff" }, 403);
   }
 
