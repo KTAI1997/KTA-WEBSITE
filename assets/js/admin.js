@@ -528,6 +528,7 @@ function openPnrFromAdmin(pnr, lastName) {
 }
 
 function exportPnrsCSV() {
+  if (state.currentUser?.role !== "admin") return alert("Only administrators can export booking records.");
   const rows = getFilteredAdminBookings();
   if (!rows.length) {
     alert("No PNR records to export.");
@@ -572,6 +573,12 @@ function renderAdminBookings() {
   const summaryBar = document.getElementById("adminPnrSummaryBar");
   if (!tbody) return;
 
+  if (!getStaffPermissions().bookings) {
+    tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400 text-xs">Your job title does not have access to booking records.</td></tr>';
+    return;
+  }
+  const exportButton = document.getElementById("exportPnrsButton");
+  if (exportButton) exportButton.classList.toggle("hidden", state.currentUser?.role !== "admin");
   const filtered = getFilteredAdminBookings();
   const totalFilteredUSD = filtered.reduce((acc, item) => acc + (item.totalUSD || 0), 0);
 
@@ -652,6 +659,24 @@ function showStaffTaskError(error) {
     message.classList.remove("hidden");
   }
 }
+async function loadStaffFlightOperations() {
+  if (!getStaffPermissions().flights) throw new Error("Your job title does not have flight operations access.");
+  const box = document.getElementById("staffFlightsList");
+  if (!box) return;
+  box.innerHTML = '<p class="text-xs text-slate-400">Loading flight catalogue...</p>';
+  const { data, error } = await window.ktaSupabase.from("flights")
+    .select("flight_no,airline,origin,destination,departure_time,arrival_time,duration,stops,cabin,price_usd,seats,is_active")
+    .order("departure_time", { ascending: true });
+  if (error) throw error;
+  if (!data || !data.length) {
+    box.innerHTML = '<p class="text-xs text-slate-400">No flight records available.</p>';
+    return;
+  }
+  box.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-white/10"><tr><th class="p-2">Flight</th><th class="p-2">Airline</th><th class="p-2">Route</th><th class="p-2">Departure</th><th class="p-2">Arrival</th><th class="p-2">Cabin</th><th class="p-2">Seats</th><th class="p-2">Status</th></tr></thead><tbody>' +
+    data.map(f => '<tr class="border-b border-white/5"><td class="p-2 font-bold text-sky-300">' + escapeHTML(f.flight_no) + '</td><td class="p-2">' + escapeHTML(f.airline) + '</td><td class="p-2">' + escapeHTML(f.origin) + ' → ' + escapeHTML(f.destination) + '</td><td class="p-2">' + escapeHTML(f.departure_time || "-") + '</td><td class="p-2">' + escapeHTML(f.arrival_time || "-") + '</td><td class="p-2">' + escapeHTML(f.cabin || "-") + '</td><td class="p-2">' + escapeHTML(f.seats) + '</td><td class="p-2">' + (f.is_active ? "ACTIVE" : "INACTIVE") + '</td></tr>').join("") +
+    '</tbody></table></div>';
+}
+
 async function loadStaffTasks() {
   const client = window.ktaSupabase;
   if (!client || !state.currentUser) throw new Error("Please sign in again to access staff tasks.");
@@ -730,6 +755,7 @@ async function updateStaffTaskStatus(taskId, status) {
 
 
 async function confirmBookingPrompt(bookingId) {
+  if (!getStaffPermissions().confirmBookings) return alert("Your job title cannot confirm bookings or assign PNR details.");
   const pnr = (prompt("Enter the PNR for this booking (verify the payment in the Tranzila dashboard first):") || "").trim();
   if (!pnr) return;
   const ticketNo = (prompt("Enter the e-ticket number (optional):") || "").trim();
