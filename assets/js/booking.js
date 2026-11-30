@@ -27,7 +27,8 @@ function setCurrency(curr) {
 
 function handleLangChange() {
   const lang = document.getElementById("langSelect").value;
-  document.documentElement.dir = lang === "HE" ? "rtl" : "ltr";
+  if (window.ktaI18n) window.ktaI18n.apply(lang);
+  else document.documentElement.dir = lang === "HE" ? "rtl" : "ltr";
 }
 
 function initDates() {
