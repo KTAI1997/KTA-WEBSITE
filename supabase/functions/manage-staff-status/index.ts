@@ -44,14 +44,24 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Only active administrators can manage staff" }, 403);
   }
 
-  let body: { userId?: string; active?: boolean };
+  let body: { userId?: string; active?: boolean; jobTitle?: string | null };
   try { body = await req.json(); }
   catch { return reply({ error: "Invalid request body" }, 400); }
 
   const userId = String(body.userId || "");
   const active = body.active;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) || typeof active !== "boolean") {
-    return reply({ error: "A valid user and account status are required" }, 400);
+  const hasJobTitle = Object.prototype.hasOwnProperty.call(body, "jobTitle");
+  const allowedJobTitles = [
+    "reservations_specialist", "ticketing_officer", "flight_operations_officer",
+    "customer_support_specialist", "finance_officer", "sales_representative",
+    "supervisor", "administration_officer"
+  ];
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) ||
+      (typeof active !== "boolean" && !hasJobTitle)) {
+    return reply({ error: "A valid user and an account action are required" }, 400);
+  }
+  if (hasJobTitle && body.jobTitle !== null && !allowedJobTitles.includes(String(body.jobTitle))) {
+    return reply({ error: "Invalid staff job title" }, 400);
   }
   if (userId === authData.user.id) return reply({ error: "You cannot deactivate your own account" }, 400);
 
@@ -59,6 +69,13 @@ Deno.serve(async (req: Request) => {
     .from("profiles").select("id,role,is_active").eq("id", userId).single();
   if (targetError || !target || !["admin", "agent"].includes(target.role)) {
     return reply({ error: "Staff account not found" }, 404);
+  }
+  if (hasJobTitle) {
+    const { error: titleError } = await admin.from("profiles")
+      .update({ job_title: body.jobTitle, updated_at: new Date().toISOString() })
+      .eq("id", userId);
+    if (titleError) return reply({ error: "Could not update staff job title: " + titleError.message }, 500);
+    if (typeof active !== "boolean") return reply({ success: true, jobTitle: body.jobTitle });
   }
   if (target.is_active === active) return reply({ success: true, active });
 
