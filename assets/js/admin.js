@@ -322,13 +322,34 @@ async function deleteAdminFlight(flightNo) {
 
 function downloadSampleExcel() {
   const sampleRows = [
-    { FlightNo: "KTA201", Airline: "Aegean Airlines", From: "TLV", To: "LCA", DepTime: "08:00", ArrTime: "09:05", Duration: "1h 05m", Stops: 0, Cabin: "Economy", PriceUSD: 145, Seats: 28, ScheduleType: "recurring", ServiceStartDate: "2027-06-01", ServiceEndDate: "2027-09-30", OperatingDays: "1,3,5" },
-    { FlightNo: "KTA202", Airline: "Cyprus Airways", From: "TLV", To: "ATH", DepTime: "14:15", ArrTime: "16:35", Duration: "2h 20m", Stops: 0, Cabin: "Flex", PriceUSD: 195, Seats: 15, ScheduleType: "single", ServiceDate: "2027-06-15" },
-    { FlightNo: "KTA203", Airline: "Aegean Airlines", From: "TLV", To: "SKG", DepTime: "11:00", ArrTime: "15:30", Duration: "4h 30m", Stops: 1, Cabin: "Business", PriceUSD: 390, Seats: 6 }
+    { FlightNo: "KTA201", Airline: "Aegean Airlines", From: "TLV", To: "LCA", DepTime: "08:00", ArrTime: "09:05", Duration: "1h 05m", Stops: 0, Cabin: "Economy", PriceUSD: 145, Seats: 28, ScheduleType: "recurring", ServiceDate: "", ServiceStartDate: "2027-06-01", ServiceEndDate: "2027-09-30", OperatingDays: "1,3,5" },
+    { FlightNo: "KTA202", Airline: "Cyprus Airways", From: "TLV", To: "ATH", DepTime: "14:15", ArrTime: "16:35", Duration: "2h 20m", Stops: 0, Cabin: "Flex", PriceUSD: 195, Seats: 15, ScheduleType: "single", ServiceDate: "2027-06-15", ServiceStartDate: "", ServiceEndDate: "", OperatingDays: "" },
+    { FlightNo: "KTA203", Airline: "Aegean Airlines", From: "TLV", To: "SKG", DepTime: "11:00", ArrTime: "15:30", Duration: "4h 30m", Stops: 1, Cabin: "Business", PriceUSD: 390, Seats: 6, ScheduleType: "single", ServiceDate: "2027-07-10", ServiceStartDate: "", ServiceEndDate: "", OperatingDays: "" }
   ];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
+  ws["!cols"] = [
+    { wch: 13 }, { wch: 22 }, { wch: 10 }, { wch: 10 }, { wch: 11 }, { wch: 11 },
+    { wch: 14 }, { wch: 9 }, { wch: 13 }, { wch: 12 }, { wch: 9 }, { wch: 14 },
+    { wch: 13 }, { wch: 16 }, { wch: 16 }, { wch: 14 }
+  ];
+  ws["!autofilter"] = { ref: "A1:P4" };
+
+  const instructions = [
+    ["KTA FLIGHT IMPORT TEMPLATE"],
+    ["Required columns", "FlightNo, Airline, From, To, DepTime, ArrTime, Duration, Stops, Cabin, PriceUSD, Seats"],
+    ["ScheduleType", "single = one specific flight date; recurring = weekly recurring service"],
+    ["ServiceDate", "Required for single flights. Use YYYY-MM-DD. Leave blank for recurring flights."],
+    ["ServiceStartDate", "Required for recurring flights. First date of the service period (YYYY-MM-DD)."],
+    ["ServiceEndDate", "Required for recurring flights. Last date of the service period (YYYY-MM-DD)."],
+    ["OperatingDays", "Required for recurring flights. Comma-separated weekdays: 1=Monday, 2=Tuesday, 3=Wednesday, 4=Thursday, 5=Friday, 6=Saturday, 7=Sunday. Example: 1,3,5"],
+    ["Important", "Keep the column headings unchanged. Each FlightNo must be unique. Do not enter weekday names; use numbers 1-7."]
+  ];
+  const help = XLSX.utils.aoa_to_sheet(instructions);
+  help["!cols"] = [{ wch: 24 }, { wch: 115 }];
+
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Flights");
+  XLSX.utils.book_append_sheet(wb, help, "Instructions");
   XLSX.writeFile(wb, "KTA_Flights_Template.xlsx");
 }
 
