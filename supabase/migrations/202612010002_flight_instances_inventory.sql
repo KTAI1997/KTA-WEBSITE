@@ -62,7 +62,6 @@ set search_path = ''
 as $$
 declare
   v_service_date date;
-  v_sold integer;
 begin
   update public.flight_instances
      set is_active = false,
@@ -131,17 +130,6 @@ create trigger trg_sync_flight_instances
   on public.flights
   for each row execute function public.sync_flight_instances();
 
--- Backfill one independent inventory row for each scheduled service date.
-do $$
-declare
-  f record;
-begin
-  for f in select * from public.flights loop
-    perform public.sync_flight_instances_for_backfill(f.id);
-  end loop;
-end;
-$$;
-
 -- Helper used only by the one-time backfill block above.
 create or replace function public.sync_flight_instances_for_backfill(p_flight_id text)
 returns void
@@ -184,6 +172,17 @@ $$;
 
 revoke all on function public.sync_flight_instances() from public, anon, authenticated;
 revoke all on function public.sync_flight_instances_for_backfill(text) from public, anon, authenticated;
+
+-- Backfill one independent inventory row for each scheduled service date.
+do $$
+declare
+  f record;
+begin
+  for f in select * from public.flights loop
+    perform public.sync_flight_instances_for_backfill(f.id);
+  end loop;
+end;
+$$;
 
 -- Confirm a booking against the inventory for its exact departure date.
 create or replace function public.confirm_booking(
