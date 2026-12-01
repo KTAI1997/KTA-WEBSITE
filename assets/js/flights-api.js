@@ -39,6 +39,34 @@ async function loadRemoteFlights() {
   state.flights = data.map(flightFromRow);
   return true;
 }
+// Per-date inventory loaded for the currently selected departure date.
+window.ktaFlightInventoryByFlightId = window.ktaFlightInventoryByFlightId || Object.create(null);
+window.ktaFlightInventoryDate = "";
+
+async function loadFlightInventoryForDate(serviceDate) {
+  const client = window.ktaSupabase;
+  if (!client) throw new Error("Supabase is not connected.");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(serviceDate || ""))) {
+    throw new Error("Please select a valid departure date.");
+  }
+  const { data, error } = await client
+    .from("flight_instances")
+    .select("id, flight_id, service_date, seats_total, seats_available")
+    .eq("service_date", serviceDate)
+    .eq("is_active", true);
+  if (error) throw new Error(error.message);
+  const inventory = Object.create(null);
+  (data || []).forEach(row => { inventory[row.flight_id] = row; });
+  window.ktaFlightInventoryByFlightId = inventory;
+  window.ktaFlightInventoryDate = serviceDate;
+  return inventory;
+}
+
+function getFlightInventory(flightId, serviceDate) {
+  if (window.ktaFlightInventoryDate !== serviceDate) return null;
+  return window.ktaFlightInventoryByFlightId?.[flightId] || null;
+}
+
 async function saveRemoteFlights(flights) {
   if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
   const { error } = await window.ktaSupabase.from("flights")
