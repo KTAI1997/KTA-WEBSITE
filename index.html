@@ -434,7 +434,7 @@
               <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Depart</label>
               <div class="relative">
                 <input id="searchDepart" type="date" aria-label="Departure date picker" tabindex="-1" class="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 opacity-0 cursor-pointer z-20" />
-                <input id="searchDepartDisplay" type="text" inputmode="numeric" placeholder="GG/AA/YYYY" autocomplete="off" required class="w-full px-3 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <input id="searchDepartDisplay" type="text" inputmode="numeric" placeholder="GG/AA/YYYY" autocomplete="off" onclick="openSearchDatePicker('searchDepart')" required class="w-full cursor-pointer px-3 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
                 <button type="button" onclick="openSearchDatePicker('searchDepart')" aria-label="Choose departure date" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-sky-600">▦</button>
               </div>
             </div>
@@ -443,7 +443,7 @@
               <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Return</label>
               <div class="relative">
                 <input id="searchReturn" type="date" aria-label="Return date picker" tabindex="-1" class="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 opacity-0 cursor-pointer z-20" />
-                <input id="searchReturnDisplay" type="text" inputmode="numeric" placeholder="GG/AA/YYYY" autocomplete="off" class="w-full px-3 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <input id="searchReturnDisplay" type="text" inputmode="numeric" placeholder="GG/AA/YYYY" autocomplete="off" onclick="openSearchDatePicker('searchReturn')" class="w-full cursor-pointer px-3 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
                 <button type="button" onclick="openSearchDatePicker('searchReturn')" aria-label="Choose return date" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-sky-600">▦</button>
               </div>
             </div>
