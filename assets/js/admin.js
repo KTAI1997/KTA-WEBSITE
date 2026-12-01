@@ -9,6 +9,13 @@ const STAFF_TITLE_LABELS = {
   supervisor: "Supervisor",
   administration_officer: "Administration Officer"
 };
+function formatKtaDate(dateValue) {
+  if (!dateValue) return "—";
+  const match = String(dateValue).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+  const parsed = new Date(dateValue);
+  return Number.isNaN(parsed.getTime()) ? String(dateValue) : parsed.toLocaleDateString("en-GB");
+}
 function getStaffPermissions() {
   const user = state.currentUser || {};
   if (user.role === "admin") return { admin: true, tasks: true, bookings: true, confirmBookings: true, flights: true, finance: true };
@@ -97,7 +104,7 @@ function renderAdminFlightsTable() {
       <td class="py-2 px-3">${escapeHTML(f.airline)}</td>
       <td class="py-2 px-3 font-bold">${escapeHTML(f.from)} → ${escapeHTML(f.to)}</td>
       <td class="py-2 px-3">${escapeHTML(f.depTime)} - ${escapeHTML(f.arrTime)} (${escapeHTML(f.duration)})</td>
-      <td class="py-2 px-3 text-xs">${f.scheduleType === "recurring" ? `<strong>${escapeHTML(f.serviceStartDate || "—")} → ${escapeHTML(f.serviceEndDate || "—")}</strong><div class="text-slate-400">${(f.operatingDays || []).map(n => ["","Mon","Tue","Wed","Thu","Fri","Sat","Sun"][n]).join(", ")}</div>` : escapeHTML(f.serviceDate || "Date not set")}</td>
+      <td class="py-2 px-3 text-xs">${f.scheduleType === "recurring" ? `<strong>${escapeHTML(formatKtaDate(f.serviceStartDate))} → ${escapeHTML(formatKtaDate(f.serviceEndDate))}</strong><div class="text-slate-400">${(f.operatingDays || []).map(n => ["","Mon","Tue","Wed","Thu","Fri","Sat","Sun"][n]).join(", ")}</div>` : escapeHTML(f.serviceDate ? formatKtaDate(f.serviceDate) : "Date not set")}</td>
       <td class="py-2 px-3">${f.stops === 0 ? "Direct" : escapeHTML(f.stops) + " Stop"}</td>
       <td class="py-2 px-3">${escapeHTML(f.cabin)}</td>
       <td class="py-2 px-3 font-bold">$${escapeHTML(f.priceUSD)}</td>
@@ -643,7 +650,7 @@ function exportPnrsCSV() {
         b.flight?.from || "",
         b.flight?.to || "",
         b.flight?.flightNo || "",
-        b.departDate || "",
+        formatKtaDate(b.departDate),
         stay,
         b.totalUSD ?? 0,
         b.createdAt || ""
@@ -712,7 +719,7 @@ function renderAdminBookings() {
           ${b.vistaStay ? `<div class="text-[11px] text-teal-300 mt-0.5">+ ${escapeHTML(b.vistaStay.unitName)} (${escapeHTML(b.vistaStay.nights)}n)</div>` : ""}
         </td>
         <td class="py-3 px-3 whitespace-nowrap text-slate-300">
-          <div>${escapeHTML(b.departDate || "-")}</div>
+          <div>${escapeHTML(formatKtaDate(b.departDate))}</div>
           <div class="text-[11px] text-slate-400">${escapeHTML(b.createdAt || "")}</div>
         </td>
         <td class="py-3 px-3 whitespace-nowrap">
