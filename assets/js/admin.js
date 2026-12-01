@@ -504,9 +504,20 @@ async function inviteStaffMember(event) {
     }
     await renderAdminUsers();
   } catch (error) {
+    let errorMessage = error?.message || "Unable to send invitation.";
+    // Supabase FunctionsHttpError keeps the Edge Function response in error.context.
+    // Read its JSON body so the admin sees the actual reason instead of a generic 400.
+    try {
+      if (error?.context && typeof error.context.json === "function") {
+        const details = await error.context.json();
+        errorMessage = details?.error || details?.message || errorMessage;
+      }
+    } catch (_) {
+      // Keep the original message if the response body is unavailable.
+    }
     if (status) {
       status.className = "mt-3 text-xs text-rose-300";
-      status.textContent = error.message || "Unable to send invitation.";
+      status.textContent = errorMessage;
       status.classList.remove("hidden");
     }
   } finally {
