@@ -75,7 +75,7 @@ function switchAdminTab(tab) {
   if (tab === "users") renderAdminUsers();
   if (tab === "customers") loadAccounts();
   if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
-  if (tab === "bookings") renderAdminBookings();
+  if (tab === "bookings") { renderAdminBookings(); loadBookingChangeRequests(); }
   if (tab === "staffFinance") loadStaffFinance().catch(err => console.error("Unable to load finance summary:", err));
 }
 
@@ -990,4 +990,65 @@ function renderAccounts() {
       <td class="py-2 pr-3 text-slate-300">${escapeHTML(date(a.createdAt))}</td>
       <td class="py-2 text-slate-300">${escapeHTML(date(a.lastSignInAt))}</td>
     </tr>`).join("") : '<tr><td colspan="6" class="py-3 text-slate-400">No matching accounts.</td></tr>';
+}
+
+
+// ---------- Customer booking change / cancellation requests ----------
+async function loadBookingChangeRequests() {
+  const box = document.getElementById("adminBookingChangeRequests");
+  if (!box || !getStaffPermissions().bookings) return;
+  box.innerHTML = '<p class="text-xs text-slate-400">Loading requests…</p>';
+  const { data, error } = await window.ktaSupabase
+    .from("booking_change_requests")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) {
+    console.error("Unable to load booking change requests:", error);
+    box.innerHTML = '<p class="text-xs text-rose-300">Could not load customer requests. Check staff permissions and the database migration.</p>';
+    return;
+  }
+  if (!data || !data.length) {
+    box.innerHTML = '<p class="text-xs text-slate-400">There are no customer change or cancellation requests.</p>';
+    return;
+  }
+  box.innerHTML = data.map(r => {
+    const booking = (state.bookings || []).find(b => b.id === r.booking_id);
+    const route = booking ? `${booking.flight?.from || "—"} → ${booking.flight?.to || "—"} · ${booking.flight?.flightNo || ""}` : "Booking details unavailable";
+    const date = booking ? formatKtaDate(booking.departDate) : "—";
+    const type = r.request_type === "cancellation" ? "Cancellation" : "Change";
+    const options = ["pending","in_review","approved","rejected","completed"].map(s =>
+      `<option value="${s}" ${r.status === s ? "selected" : ""}>${s.replace("_"," ")}</option>`).join("");
+    return `
+      <article class="rounded-xl border border-white/10 bg-slate-800/70 p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-extrabold text-white">${type} request · ${escapeHTML(route)}</div>
+          <span class="rounded-full bg-white/10 px-2 py-1 text-[10px] font-bold text-amber-200">${escapeHTML(r.status.replace("_"," "))}</span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-400">Booking: ${escapeHTML(String(r.booking_id).slice(0,8).toUpperCase())} · Travel date: ${escapeHTML(date)} · Received: ${escapeHTML(new Date(r.created_at).toLocaleString("en-GB"))}</p>
+        <p class="mt-2 whitespace-pre-wrap text-xs text-slate-200">${escapeHTML(r.request_details)}</p>
+        ${r.staff_note ? `<p class="mt-2 text-xs text-sky-200">Previous response: ${escapeHTML(r.staff_note)}</p>` : ""}
+        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[170px_1fr_auto]">
+          <select id="bookingRequestStatus-${r.id}" class="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white">${options}</select>
+          <input id="bookingRequestNote-${r.id}" maxlength="2000" value="${escapeHTML(r.staff_note || "")}" placeholder="Response / internal note (optional)" class="min-w-0 rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white" />
+          <button type="button" onclick="updateBookingChangeRequest('${r.id}')" class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">Update status</button>
+        </div>
+      </article>`;
+  }).join("");
+}
+
+async function updateBookingChangeRequest(requestId) {
+  if (!getStaffPermissions().bookings) return alert("You do not have permission to manage customer requests.");
+  const status = document.getElementById("bookingRequestStatus-" + requestId)?.value;
+  const note = document.getElementById("bookingRequestNote-" + requestId)?.value || "";
+  const { error } = await window.ktaSupabase.rpc("admin_update_booking_change_request", {
+    p_request_id: requestId,
+    p_status: status,
+    p_staff_note: note
+  });
+  if (error) {
+    alert("Could not update request: " + error.message);
+    return;
+  }
+  await loadBookingChangeRequests();
 }
