@@ -46,7 +46,7 @@ window.ktaFlightInventoryDate = "";
 async function loadFlightInventoryForDate(serviceDate) {
   const client = window.ktaSupabase;
   if (!client) throw new Error("Supabase is not connected.");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(serviceDate || ""))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(serviceDate || ""))) {
     throw new Error("Please select a valid departure date.");
   }
   const { data, error } = await client
