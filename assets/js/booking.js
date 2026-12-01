@@ -116,6 +116,10 @@ async function handleSearchFlights(e) {
   const container = document.getElementById("flightResultsList");
   container.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Checking availability…</div>';
   try {
+    // Load the flight catalogue before applying the date-specific inventory.
+    // The initial page refresh is asynchronous, so a customer may search before it finishes.
+    const flightsLoaded = await loadRemoteFlights();
+    if (!flightsLoaded) throw new Error("Flight catalogue could not be loaded.");
     await loadFlightInventoryForDate(document.getElementById("searchDepart").value);
     renderFlightResults();
   } catch (error) {
