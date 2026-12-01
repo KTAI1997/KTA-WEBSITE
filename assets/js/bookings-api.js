@@ -48,7 +48,8 @@ async function saveBookingRequest() {
       transfer: Boolean(state.selectedVistaMare.transfer)
     } : null
   };
-  const departDate = document.getElementById("searchDepart")?.value || null;
+  const departDate = state.selectedFlight.departureDate ||
+    document.getElementById("searchDepart")?.value || null;
 
   const row = {
     user_id: user.id,
