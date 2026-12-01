@@ -496,7 +496,7 @@
         <div id="findReservationBox" class="hidden space-y-4">
           <form onsubmit="handleFindReservation(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Booking Ref (PNR)</label>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Booking Reference / PNR</label>
               <input id="pnrInput" type="text" required placeholder="e.g. KTA8X2P" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 uppercase font-bold text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <div>
@@ -507,6 +507,7 @@
               Manage Booking
             </button>
           </form>
+          <p class="text-xs text-slate-500">For privacy, please log in with the account used to make the reservation. You can only look up bookings linked to your own account.</p>
           <div id="pnrResultBox" class="hidden"></div>
         </div>
       </div>
