@@ -25,7 +25,7 @@ function bookingFromRow(r) {
       ref: r.payment_ref || "",
       note: r.payment_note || ""
     },
-    createdAt: r.created_at ? new Date(r.created_at).toLocaleString() : ""
+    createdAt: r.created_at ? new Date(r.created_at).toLocaleString("en-GB") : ""
   };
 }
 
