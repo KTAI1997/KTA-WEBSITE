@@ -11,8 +11,7 @@ alter table public.flights
   drop constraint if exists flights_schedule_dates_check;
 alter table public.flights
   add constraint flights_schedule_dates_check check (
-    (schedule_type = 'single' and service_date is not null
-      and service_start_date is null and service_end_date is null)
+    (schedule_type = 'single' and service_start_date is null and service_end_date is null)
     or
     (schedule_type = 'recurring' and service_date is null
       and service_start_date is not null and service_end_date is not null
