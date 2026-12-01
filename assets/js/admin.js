@@ -98,6 +98,7 @@ function renderAdminFlightsTable() {
       <td class="py-2 px-3">${escapeHTML(f.airline)}</td>
       <td class="py-2 px-3 font-bold">${escapeHTML(f.from)} → ${escapeHTML(f.to)}</td>
       <td class="py-2 px-3">${escapeHTML(f.depTime)} - ${escapeHTML(f.arrTime)} (${escapeHTML(f.duration)})</td>
+      <td class="py-2 px-3 text-xs">${f.scheduleType === "recurring" ? `<strong>${escapeHTML(f.serviceStartDate || "—")} → ${escapeHTML(f.serviceEndDate || "—")}</strong><div class="text-slate-400">${(f.operatingDays || []).map(n => ["","Mon","Tue","Wed","Thu","Fri","Sat","Sun"][n]).join(", ")}</div>` : escapeHTML(f.serviceDate || "Date not set")}</td>
       <td class="py-2 px-3">${f.stops === 0 ? "Direct" : escapeHTML(f.stops) + " Stop"}</td>
       <td class="py-2 px-3">${escapeHTML(f.cabin)}</td>
       <td class="py-2 px-3 font-bold">$${escapeHTML(f.priceUSD)}</td>
@@ -144,6 +145,15 @@ function openEditAdminFlight(flightNo) {
           <label class="text-xs font-semibold text-slate-300">Departure time <input name="depTime" type="time" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
           <label class="text-xs font-semibold text-slate-300">Arrival time <input name="arrTime" type="time" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
           <label class="text-xs font-semibold text-slate-300">Duration <input name="duration" required placeholder="2h 30m" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <label class="text-xs font-semibold text-slate-300 sm:col-span-2">Schedule type
+            <select name="scheduleType" onchange="toggleFlightScheduleFields(this.form)" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"><option value="single">One-time flight</option><option value="recurring">Recurring weekly service</option></select>
+          </label>
+          <label data-schedule-single class="text-xs font-semibold text-slate-300">Flight date <input name="serviceDate" type="date" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+          <div data-schedule-recurring class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="text-xs font-semibold text-slate-300">Series start date <input name="serviceStartDate" type="date" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+            <label class="text-xs font-semibold text-slate-300">Series end date <input name="serviceEndDate" type="date" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
+            <fieldset class="sm:col-span-2"><legend class="text-xs font-semibold text-slate-300 mb-2">Operating days</legend><div class="flex flex-wrap gap-3"><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="1" class="accent-amber-400"> Monday</label><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="2" class="accent-amber-400"> Tuesday</label><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="3" class="accent-amber-400"> Wednesday</label><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="4" class="accent-amber-400"> Thursday</label><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="5" class="accent-amber-400"> Friday</label><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="6" class="accent-amber-400"> Saturday</label><label class="inline-flex items-center gap-1.5 text-xs text-slate-200"><input type="checkbox" name="operatingDays" value="7" class="accent-amber-400"> Sunday</label></div></fieldset>
+          </div>
           <label class="text-xs font-semibold text-slate-300">Stops <input name="stops" type="number" min="0" step="1" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
           <label class="text-xs font-semibold text-slate-300">Cabin <select name="cabin" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"><option>Economy</option><option>Premium Economy</option><option>Flex</option><option>Business</option><option>First</option></select></label>
           <label class="text-xs font-semibold text-slate-300">Price (USD) <input name="priceUSD" type="number" min="1" step="0.01" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"></label>
@@ -172,7 +182,23 @@ function openEditAdminFlight(flightNo) {
   form.elements.cabin.value = flight.cabin || "Economy";
   form.elements.priceUSD.value = Number(flight.priceUSD || 1);
   form.elements.seats.value = Number(flight.seats || 1);
+  form.elements.scheduleType.value = flight.scheduleType || (flight.serviceStartDate ? "recurring" : "single");
+  form.elements.serviceDate.value = flight.serviceDate || "";
+  form.elements.serviceStartDate.value = flight.serviceStartDate || "";
+  form.elements.serviceEndDate.value = flight.serviceEndDate || "";
+  Array.from(form.querySelectorAll('input[name="operatingDays"]')).forEach(el => { el.checked = (flight.operatingDays || []).includes(Number(el.value)); });
+  toggleFlightScheduleFields(form);
   modal.classList.remove("hidden");
+}
+
+function toggleFlightScheduleFields(form) {
+  const recurring = form.elements.scheduleType.value === "recurring";
+  form.querySelectorAll("[data-schedule-single]").forEach(el => el.classList.toggle("hidden", recurring));
+  form.querySelectorAll("[data-schedule-recurring]").forEach(el => el.classList.toggle("hidden", !recurring));
+  form.elements.serviceDate.required = !recurring;
+  form.elements.serviceStartDate.required = recurring;
+  form.elements.serviceEndDate.required = recurring;
+  form.querySelectorAll('input[name="operatingDays"]').forEach(el => { el.required = false; });
 }
 
 function closeEditAdminFlight() {
@@ -195,14 +221,22 @@ async function saveAdminFlightEdit(event) {
     stops: Number(values.get("stops")),
     cabin: String(values.get("cabin") || "").trim(),
     priceUSD: Number(values.get("priceUSD")),
-    seats: Number(values.get("seats"))
+    seats: Number(values.get("seats")),
+    scheduleType: String(values.get("scheduleType") || "single"),
+    serviceDate: String(values.get("serviceDate") || ""),
+    serviceStartDate: String(values.get("serviceStartDate") || ""),
+    serviceEndDate: String(values.get("serviceEndDate") || ""),
+    operatingDays: values.getAll("operatingDays").map(Number)
   };
 
   if (!flightNo || !updatedFlight.airline || !updatedFlight.from || !updatedFlight.to ||
       !updatedFlight.depTime || !updatedFlight.arrTime || !updatedFlight.duration ||
       !Number.isInteger(updatedFlight.stops) || updatedFlight.stops < 0 ||
       !Number.isFinite(updatedFlight.priceUSD) || updatedFlight.priceUSD <= 0 ||
-      !Number.isInteger(updatedFlight.seats) || updatedFlight.seats < 0) {
+      !Number.isInteger(updatedFlight.seats) || updatedFlight.seats < 0 ||
+      (updatedFlight.scheduleType === "single" && !updatedFlight.serviceDate) ||
+      (updatedFlight.scheduleType === "recurring" && (!updatedFlight.serviceStartDate || !updatedFlight.serviceEndDate ||
+        updatedFlight.serviceEndDate < updatedFlight.serviceStartDate || updatedFlight.operatingDays.length === 0))) {
     alert("Please check all flight details. Price must be positive, seats cannot be negative (0 = sold out); stops cannot be negative.");
     return;
   }
@@ -288,8 +322,8 @@ async function deleteAdminFlight(flightNo) {
 
 function downloadSampleExcel() {
   const sampleRows = [
-    { FlightNo: "KTA201", Airline: "Aegean Airlines", From: "TLV", To: "LCA", DepTime: "08:00", ArrTime: "09:05", Duration: "1h 05m", Stops: 0, Cabin: "Economy", PriceUSD: 145, Seats: 28 },
-    { FlightNo: "KTA202", Airline: "Cyprus Airways", From: "TLV", To: "ATH", DepTime: "14:15", ArrTime: "16:35", Duration: "2h 20m", Stops: 0, Cabin: "Flex", PriceUSD: 195, Seats: 15 },
+    { FlightNo: "KTA201", Airline: "Aegean Airlines", From: "TLV", To: "LCA", DepTime: "08:00", ArrTime: "09:05", Duration: "1h 05m", Stops: 0, Cabin: "Economy", PriceUSD: 145, Seats: 28, ScheduleType: "recurring", ServiceStartDate: "2027-06-01", ServiceEndDate: "2027-09-30", OperatingDays: "1,3,5" },
+    { FlightNo: "KTA202", Airline: "Cyprus Airways", From: "TLV", To: "ATH", DepTime: "14:15", ArrTime: "16:35", Duration: "2h 20m", Stops: 0, Cabin: "Flex", PriceUSD: 195, Seats: 15, ScheduleType: "single", ServiceDate: "2027-06-15" },
     { FlightNo: "KTA203", Airline: "Aegean Airlines", From: "TLV", To: "SKG", DepTime: "11:00", ArrTime: "15:30", Duration: "4h 30m", Stops: 1, Cabin: "Business", PriceUSD: 390, Seats: 6 }
   ];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
@@ -328,7 +362,12 @@ function handleExcelFile(event) {
           stops: Math.max(0, Number(r.Stops || 0) || 0),
           cabin: String(r.Cabin || "Economy").trim(),
           priceUSD: Math.max(1, Number(r.PriceUSD || 199) || 199),
-          seats: Math.max(1, Number(r.Seats || 20) || 20)
+          seats: Math.max(1, Number(r.Seats || 20) || 20),
+          scheduleType: String(r.ScheduleType || "single").trim().toLowerCase() === "recurring" ? "recurring" : "single",
+          serviceDate: String(r.ServiceDate || "").trim(),
+          serviceStartDate: String(r.ServiceStartDate || "").trim(),
+          serviceEndDate: String(r.ServiceEndDate || "").trim(),
+          operatingDays: String(r.OperatingDays || "").split(",").map(v => Number(v.trim())).filter(v => Number.isInteger(v) && v >= 1 && v <= 7)
         }));
 
       if (!prepared.length) {
