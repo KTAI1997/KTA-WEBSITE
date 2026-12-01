@@ -149,33 +149,100 @@ function myBookingStatus(b) {
   return { label: "Request received – awaiting payment/confirmation", cls: "bg-amber-100 text-amber-800" };
 }
 
+function formatBookingDate(value) {
+  const match = String(value || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : (value || "—");
+}
+
 function renderMyBookings(list) {
   const box = document.getElementById("myBookingsList");
   if (!list.length) {
     box.innerHTML = '<div class="text-sm text-slate-500">You have no bookings yet.</div>';
     return;
   }
+
   box.innerHTML = list.map(b => {
     const st = myBookingStatus(b);
-    const pax = b.passengers.map(p => `${escapeHTML(p.firstName)} ${escapeHTML(p.lastName)}`).join(", ") || "-";
-    const ref = escapeHTML(String(b.id).slice(0, 8).toUpperCase());
+    const flight = b.flight || {};
+    const passengers = Array.isArray(b.passengers) ? b.passengers : [];
+    const ref = escapeHTML(String(b.id || "").slice(0, 8).toUpperCase());
     const confirmed = b.status === "confirmed";
+    const paymentLabel = b.payment?.reported
+      ? "Payment reported — awaiting K.T.A verification"
+      : b.payment?.started
+        ? "Payment process started — verification pending"
+        : "Awaiting payment";
+    const passengerRows = passengers.length
+      ? passengers.map((p, index) => `
+          <div class="rounded-xl border border-slate-200 bg-white p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-800">Passenger ${index + 1}</span>
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">${escapeHTML(p.type || "Passenger")}</span>
+            </div>
+            <p class="mt-1 text-sm font-bold text-slate-900">${escapeHTML(p.firstName || "")} ${escapeHTML(p.lastName || "")}</p>
+            ${p.doc ? `<p class="mt-1 text-xs text-slate-500">Passport / ID: <span class="font-mono font-semibold">${escapeHTML(p.doc)}</span></p>` : ""}
+          </div>`).join("")
+      : '<p class="text-xs text-slate-500">Passenger details are not available.</p>';
+
     return `
-      <div class="bg-white border border-slate-200 rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="font-extrabold text-slate-900">${escapeHTML(b.flight.from || "")} → ${escapeHTML(b.flight.to || "")}
-            <span class="text-slate-500 font-semibold">(${escapeHTML(b.flight.flightNo || "")})</span></div>
-          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${st.cls}">${escapeHTML(st.label)}</span>
+      <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 bg-slate-50 p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-widest text-sky-700">K.T.A reservation</p>
+              <h3 class="mt-1 text-lg font-extrabold text-slate-900">${escapeHTML(flight.from || "—")} <span class="text-sky-600">→</span> ${escapeHTML(flight.to || "—")}</h3>
+              <p class="mt-1 text-xs font-semibold text-slate-500">${escapeHTML(flight.airline || "K.T.A")} · ${escapeHTML(flight.flightNo || "Flight details pending")}</p>
+            </div>
+            <span class="rounded-full px-3 py-1.5 text-xs font-extrabold ${st.cls}">${escapeHTML(st.label)}</span>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Travel date</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(formatBookingDate(b.departDate))}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Departure</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.depTime || "—")}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Arrival</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.arrTime || "—")}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Passengers</p><p class="mt-1 text-sm font-extrabold text-slate-900">${passengers.length}</p></div>
+          </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-slate-700">
-          <div>Reference: <strong class="font-mono">${ref}</strong></div>
-          <div>Departure date: <strong>${escapeHTML(b.departDate || "-")}</strong></div>
-          <div>Passengers: <strong>${pax}</strong></div>
-          <div>Total: <strong>${formatMoney(b.totalUSD)}</strong></div>
-          ${confirmed ? `<div>PNR: <strong class="font-mono">${escapeHTML(b.rawPnr)}</strong></div>` : ""}
-          ${confirmed && b.ticketNo ? `<div>E-ticket: <strong class="font-mono">${escapeHTML(b.ticketNo)}</strong></div>` : ""}
+
+        <div class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-3">
+          <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Booking reference</p><p class="mt-1 font-mono text-sm font-extrabold text-slate-900">${ref}</p></div>
+          <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total amount</p><p class="mt-1 text-sm font-extrabold text-slate-900">$${Number(b.totalUSD || 0).toFixed(2)} USD</p></div>
+          <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment status</p><p class="mt-1 text-xs font-bold text-slate-700">${escapeHTML(paymentLabel)}</p></div>
+          ${confirmed ? `<div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">PNR</p><p class="mt-1 font-mono text-sm font-extrabold text-emerald-700">${escapeHTML(b.rawPnr || "Not recorded")}</p></div>` : ""}
+          ${confirmed ? `<div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">E-ticket number</p><p class="mt-1 font-mono text-sm font-extrabold text-slate-900">${escapeHTML(b.ticketNo || "Not issued / not recorded")}</p></div>` : ""}
         </div>
-        <div class="text-xs text-slate-500 mt-2">Requested ${escapeHTML(b.createdAt)}</div>
-      </div>`;
+
+        <details class="border-t border-slate-100">
+          <summary class="cursor-pointer list-none px-5 py-4 text-sm font-extrabold text-sky-700 hover:bg-sky-50">View full booking details <span class="float-right text-slate-400">＋</span></summary>
+          <div class="space-y-5 bg-slate-50 px-5 pb-5 pt-1">
+            <section>
+              <h4 class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Flight information</h4>
+              <div class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                <div><span class="block text-[10px] text-slate-400">Airline</span><strong>${escapeHTML(flight.airline || "—")}</strong></div>
+                <div><span class="block text-[10px] text-slate-400">Flight number</span><strong>${escapeHTML(flight.flightNo || "—")}</strong></div>
+                <div><span class="block text-[10px] text-slate-400">Cabin</span><strong>${escapeHTML(flight.cabin || "—")}</strong></div>
+                <div><span class="block text-[10px] text-slate-400">Route</span><strong>${escapeHTML(flight.from || "—")} → ${escapeHTML(flight.to || "—")}</strong></div>
+                <div><span class="block text-[10px] text-slate-400">Travel date</span><strong>${escapeHTML(formatBookingDate(b.departDate))}</strong></div>
+                <div><span class="block text-[10px] text-slate-400">Duration</span><strong>${escapeHTML(flight.duration || "—")}</strong></div>
+              </div>
+            </section>
+            <section>
+              <h4 class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Passenger information</h4>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">${passengerRows}</div>
+            </section>
+            <section>
+              <h4 class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Payment and ticket information</h4>
+              <div class="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+                <div class="flex justify-between gap-3"><span class="text-slate-500">Booking total</span><strong>$${Number(b.totalUSD || 0).toFixed(2)} USD</strong></div>
+                <div class="mt-2 flex justify-between gap-3"><span class="text-slate-500">Payment status</span><strong class="text-right">${escapeHTML(paymentLabel)}</strong></div>
+                ${b.payment?.amount != null && b.payment?.currency ? `<div class="mt-2 flex justify-between gap-3"><span class="text-slate-500">Reported payment amount</span><strong>${Number(b.payment.amount).toFixed(2)} ${escapeHTML(b.payment.currency)}</strong></div>` : ""}
+                <div class="mt-2 flex justify-between gap-3"><span class="text-slate-500">PNR</span><strong class="font-mono">${escapeHTML(confirmed ? (b.rawPnr || "Not recorded") : "Issued after confirmation")}</strong></div>
+                <div class="mt-2 flex justify-between gap-3"><span class="text-slate-500">E-ticket</span><strong class="font-mono">${escapeHTML(confirmed ? (b.ticketNo || "Not issued / not recorded") : "Issued after confirmation")}</strong></div>
+              </div>
+            </section>
+            ${b.vistaStay ? `<section><h4 class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Accommodation</h4><div class="rounded-xl border border-slate-200 bg-white p-3 text-sm"><strong>${escapeHTML(b.vistaStay.unitName || "Vista Mare")}</strong><p class="mt-1 text-xs text-slate-500">${escapeHTML(b.vistaStay.nights || "—")} nights · Transfer ${b.vistaStay.transfer ? "requested" : "not requested"}</p></div></section>` : ""}
+            <p class="text-[11px] text-slate-500">Reservation requested: ${escapeHTML(b.createdAt || "—")}. A booking reference is not a boarding pass. Ticket and payment details are shown only when recorded and confirmed by K.T.A.</p>
+          </div>
+        </details>
+      </article>`;
   }).join("");
 }
