@@ -729,171 +729,149 @@ function handleFindReservation(e) {
 
 function renderPNRResult(pnr, lastName) {
   const box = document.getElementById("pnrResultBox");
+  if (!box) return;
   box.classList.remove("hidden");
 
   const found = state.bookings.find(b =>
-    b.pnr.toUpperCase() === pnr &&
-    b.passengers.some(p => p.lastName.toLowerCase() === String(lastName).toLowerCase())
+    String(b.pnr || "").toUpperCase() === pnr &&
+    Array.isArray(b.passengers) &&
+    b.passengers.some(p => String(p.lastName || "").toLowerCase() === String(lastName).toLowerCase())
   );
 
   if (!found) {
     box.innerHTML = `
-      <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2.5">
-        <span class="text-base">⚠️</span>
-        <span>No active boarding pass found for PNR "${escapeHTML(pnr)}" and last name "${escapeHTML(lastName)}". Please verify your reference and surname.</span>
+      <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-800">
+        <div class="flex items-start gap-3">
+          <span class="text-xl" aria-hidden="true">!</span>
+          <div>
+            <h3 class="text-sm font-extrabold">Booking not found</h3>
+            <p class="mt-1 text-xs leading-5">We could not find a booking matching this reference and passenger surname. Please check the details and try again.</p>
+          </div>
+        </div>
       </div>`;
     return;
   }
 
-  const paxSummary = found.passengers
-    .map(p => `${escapeHTML(p.firstName.toUpperCase())} ${escapeHTML(p.lastName.toUpperCase())}`)
+  const status = String(found.status || "pending").toLowerCase();
+  const statusConfig = {
+    confirmed: { label: "Booking confirmed", tone: "emerald", message: "Your booking has been confirmed by K.T.A. Check the ticket information below." },
+    pending: { label: "Awaiting confirmation", tone: "amber", message: "We have received your reservation request. Payment and booking details must be verified by K.T.A before a ticket can be issued." },
+    cancelled: { label: "Booking cancelled", tone: "slate", message: "This booking is cancelled. Please contact K.T.A if you need assistance." },
+    refunded: { label: "Booking refunded", tone: "slate", message: "This booking is marked as refunded. Please contact K.T.A if you have questions." }
+  };
+  const config = statusConfig[status] || statusConfig.pending;
+  const confirmed = status === "confirmed";
+  const tone = config.tone;
+  const passengerNames = found.passengers
+    .map(p => `${escapeHTML(String(p.firstName || "").toUpperCase())} ${escapeHTML(String(p.lastName || "").toUpperCase())}`.trim())
     .join(" • ");
-  const docSummary = found.passengers
-    .map(p => escapeHTML(p.doc))
-    .join(", ");
-  const seatHint = found.passengers
-    .map((_, i) => `${12 + i}${["A", "C", "D", "F"][i % 4]}`)
-    .join(", ");
+  const ticketNumber = String(found.ticketNo || "").trim();
+  const flight = found.flight || {};
+  const departDate = found.departDate ? formatFlightDate(found.departDate) : "Not available";
+  const total = Number(found.totalUSD || 0);
 
-  // Deterministic decorative barcode bars derived from PNR
-  const barcodeBars = Array.from({ length: 44 }, (_, idx) => {
-    const code = (pnr.charCodeAt(idx % pnr.length) + idx * 7) % 5;
-    const w = code === 0 ? "w-[2px]" : code === 1 ? "w-[3px]" : code === 2 ? "w-[1.5px]" : code === 3 ? "w-[4px]" : "w-[2px]";
-    const gap = idx % 3 === 0 ? "mr-[2px]" : "mr-[1.5px]";
-    return `<span class="inline-block h-10 ${w} ${gap} bg-slate-900"></span>`;
-  }).join("");
+  if (!confirmed) {
+    box.innerHTML = `
+      <section class="overflow-hidden rounded-2xl border border-${tone}-200 bg-white shadow-sm">
+        <div class="border-b border-${tone}-100 bg-${tone}-50 px-5 py-4">
+          <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg font-black text-${tone}-700" aria-hidden="true">${status === "pending" ? "…" : "i"}</span>
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-widest text-${tone}-700">K.T.A booking status</p>
+              <h3 class="mt-0.5 text-lg font-extrabold text-slate-900">${config.label}</h3>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-4 p-5">
+          <p class="text-sm leading-6 text-slate-700">${config.message}</p>
+          <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Booking reference</p><p class="mt-1 font-mono text-base font-extrabold text-slate-900">${escapeHTML(found.pnr || pnr)}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Flight</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.flightNo || "—")}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Route</p><p class="mt-1 text-sm font-bold text-slate-800">${escapeHTML(flight.from || "—")} → ${escapeHTML(flight.to || "—")}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Travel date</p><p class="mt-1 text-sm font-bold text-slate-800">${escapeHTML(departDate)}</p></div>
+            <div class="sm:col-span-2"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Passenger(s)</p><p class="mt-1 text-sm font-bold text-slate-800">${passengerNames || "—"}</p></div>
+          </div>
+          <p class="text-xs leading-5 text-slate-500">This reference is not an airline ticket or boarding pass. You will receive ticket details after the booking is verified and confirmed.</p>
+        </div>
+      </section>`;
+    return;
+  }
 
   box.innerHTML = `
-    <div class="mt-4 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 bg-white">
-      <div class="grid grid-cols-1 lg:grid-cols-12">
-        <!-- Left Main Boarding Pass Body (8 cols) -->
-        <div class="lg:col-span-8 flex flex-col justify-between">
-          <!-- Airline Top Strip -->
-          <div class="bg-gradient-to-r from-[#0b1936] via-[#133875] to-[#0284c7] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="px-2.5 py-1.5 rounded-xl bg-white/10 backdrop-blur flex items-center border border-white/15">
-                <img src="assets/images/logo.png" alt="KTA International" class="h-5 w-auto object-contain drop-shadow-[0_1px_6px_rgba(255,255,255,0.22)]" />
-              </div>
-              <div>
-                <div class="text-xs font-extrabold tracking-widest uppercase text-sky-200">Electronic Flight Ticket & Boarding Pass</div>
-                <div class="text-sm font-extrabold">${escapeHTML(found.flight.airline)} • Flight ${escapeHTML(found.flight.flightNo)}</div>
-              </div>
-            </div>
-            <span class="px-3 py-1 rounded-full bg-emerald-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shadow">
-              ✓ Confirmed
-            </span>
-          </div>
-
-          <!-- Route & Flight Path -->
-          <div class="p-6">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Departure</div>
-                <div class="text-3xl sm:text-4xl font-extrabold text-[#0b1936] tracking-tight">${escapeHTML(found.flight.from)}</div>
-                <div class="text-xs font-bold text-sky-700 mt-0.5">${escapeHTML(found.flight.depTime)} • ${escapeHTML(found.departDate)}</div>
-              </div>
-
-              <div class="flex-1 flex flex-col items-center px-2">
-                <div class="text-[11px] font-bold text-slate-500 mb-1">
-                  ${escapeHTML(found.flight.duration)} • ${found.flight.stops === 0 ? "Non-stop" : escapeHTML(found.flight.stops) + " Stop"}
-                </div>
-                <div class="w-full flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
-                  <div class="flex-1 border-b-2 border-dashed border-sky-300 relative"></div>
-                  <span class="text-blue-600 text-lg leading-none transform rotate-90">✈</span>
-                  <div class="flex-1 border-b-2 border-dashed border-sky-300 relative"></div>
-                  <span class="w-2.5 h-2.5 rounded-full bg-teal-500 shrink-0"></span>
-                </div>
-                <div class="text-[10px] font-semibold text-slate-400 mt-1 uppercase">${escapeHTML(found.flight.cabin)} Cabin</div>
-              </div>
-
-              <div class="text-right">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Arrival</div>
-                <div class="text-3xl sm:text-4xl font-extrabold text-[#0b1936] tracking-tight">${escapeHTML(found.flight.to)}</div>
-                <div class="text-xs font-bold text-teal-700 mt-0.5">${escapeHTML(found.flight.arrTime)} • Terminal INTL</div>
-              </div>
-            </div>
-
-            <!-- Passenger & Ticket Metadata Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-dashed border-slate-200 text-xs">
-              <div>
-                <div class="text-[10px] font-bold uppercase text-slate-400">Passenger(s)</div>
-                <div class="font-extrabold text-slate-900 mt-0.5">${paxSummary}</div>
-              </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase text-slate-400">Seat(s)</div>
-                <div class="font-mono font-extrabold text-blue-700 mt-0.5">${escapeHTML(seatHint)}</div>
-              </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase text-slate-400">E-Ticket No.</div>
-                <div class="font-mono font-bold text-slate-800 mt-0.5">${escapeHTML(found.ticketNo)}</div>
-              </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase text-slate-400">Passport / ID</div>
-                <div class="font-mono font-bold text-slate-800 mt-0.5">${docSummary}</div>
-              </div>
-            </div>
-
-            ${found.vistaStay ? `
-              <div class="mt-4 p-3.5 rounded-2xl bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="text-base">🏨</span>
-                  <div>
-                    <span class="font-extrabold text-teal-950">Vista Mare Cyprus (Yeni İskele):</span>
-                    <span class="font-semibold text-teal-800 ml-1">${escapeHTML(found.vistaStay.unitName)} • ${escapeHTML(found.vistaStay.nights)} Night(s)</span>
-                  </div>
-                </div>
-                ${found.vistaStay.transfer ? `<span class="px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-bold">LCA Pick-up Included</span>` : ""}
-              </div>` : ""}
-          </div>
-        </div>
-
-        <!-- Right Tear-Off Stub (4 cols) -->
-        <div class="lg:col-span-4 bg-slate-50 border-t-2 lg:border-t-0 lg:border-l-2 border-dashed border-slate-300 p-6 flex flex-col justify-between relative">
-          <div>
-            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-              <span>Booking Ref (PNR)</span>
-              <span>Tranzilla Paid</span>
-            </div>
-            <div class="text-2xl font-mono font-extrabold text-blue-700 tracking-wider">${escapeHTML(found.pnr)}</div>
-            <div class="text-[11px] font-mono text-slate-500 mt-0.5">Auth: ${escapeHTML(found.tranzillaRef || "TZ-VERIFIED")}</div>
-
-            <div class="mt-4 space-y-2 text-xs border-t border-slate-200 pt-3">
-              <div class="flex justify-between">
-                <span class="text-slate-500">Route</span>
-                <span class="font-extrabold text-slate-900">${escapeHTML(found.flight.from)} ➔ ${escapeHTML(found.flight.to)}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Date</span>
-                <span class="font-bold text-slate-800">${escapeHTML(found.departDate)}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Fare Paid</span>
-                <span class="font-extrabold text-emerald-700">${formatMoney(found.totalUSD)}</span>
-              </div>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div class="bg-gradient-to-r from-slate-950 via-blue-950 to-sky-800 px-5 py-5 text-white sm:px-7">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <img src="assets/images/logo.png" alt="K.T.A" class="h-9 w-auto max-w-28 rounded-lg bg-white/10 p-1.5 object-contain" />
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-sky-200">K.T.A • Travel document</p>
+              <h3 class="mt-1 text-lg font-extrabold sm:text-xl">Booking confirmation</h3>
             </div>
           </div>
-
-          <!-- Download Ticket / Page Button -->
-          <div class="mt-4 flex items-center justify-center gap-2">
-            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
-              🖨 Print / Save PDF
-            </button>
-            <button type="button" onclick="downloadCurrentHTMLFile()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition">
-              ⬇ Download HTML
-            </button>
-          </div>
-
-          <!-- Visual Barcode -->
-          <div class="mt-4 pt-4 border-t border-slate-200 text-center">
-            <div class="bg-white px-3 py-2.5 rounded-xl border border-slate-200 inline-flex items-center justify-center">
-              ${barcodeBars}
-            </div>
-            <div class="text-[10px] font-mono tracking-widest text-slate-500 mt-1.5">*${escapeHTML(found.pnr)}/${escapeHTML(found.flight.flightNo)}*</div>
-          </div>
+          <span class="rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-[11px] font-extrabold text-emerald-200">✓ Confirmed by K.T.A</span>
         </div>
       </div>
-    </div>`;
+
+      <div class="p-5 sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-slate-200 pb-5">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Booking reference</p>
+            <p class="mt-1 font-mono text-2xl font-black tracking-widest text-blue-800">${escapeHTML(found.rawPnr || found.pnr)}</p>
+          </div>
+          <div class="text-left sm:text-right">
+            <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">E-ticket number</p>
+            <p class="mt-1 font-mono text-sm font-extrabold text-slate-900">${ticketNumber ? escapeHTML(ticketNumber) : "Not issued / not provided"}</p>
+          </div>
+        </div>
+
+        <div class="py-6">
+          <div class="grid grid-cols-1 items-center gap-5 sm:grid-cols-[1fr_auto_1fr]">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">From</p>
+              <p class="mt-1 text-3xl font-black tracking-tight text-slate-950">${escapeHTML(flight.from || "—")}</p>
+              <p class="mt-1 text-sm font-bold text-slate-700">${escapeHTML(flight.depTime || "Time pending")}</p>
+            </div>
+            <div class="flex items-center gap-2 text-blue-600 sm:flex-col">
+              <span class="h-px flex-1 bg-blue-200 sm:h-8 sm:w-px"></span>
+              <span class="text-2xl" aria-hidden="true">✈</span>
+              <span class="h-px flex-1 bg-blue-200 sm:h-8 sm:w-px"></span>
+            </div>
+            <div class="sm:text-right">
+              <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">To</p>
+              <p class="mt-1 text-3xl font-black tracking-tight text-slate-950">${escapeHTML(flight.to || "—")}</p>
+              <p class="mt-1 text-sm font-bold text-slate-700">${escapeHTML(flight.arrTime || "Time pending")}</p>
+            </div>
+          </div>
+          <div class="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-4">
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Travel date</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(departDate)}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Flight number</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.flightNo || "—")}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Airline</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.airline || "—")}</p></div>
+            <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cabin</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.cabin || "—")}</p></div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-widest text-slate-800">Passenger details</h4>
+            <span class="text-[11px] font-semibold text-slate-500">${found.passengers.length} passenger(s)</span>
+          </div>
+          <div class="mt-3 divide-y divide-slate-100">
+            ${found.passengers.map((p, i) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><p class="text-sm font-extrabold text-slate-900">${i + 1}. ${escapeHTML([p.firstName, p.lastName].filter(Boolean).join(" "))}</p><p class="mt-0.5 text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}</p></div>
+                <p class="font-mono text-xs text-slate-600">${escapeHTML(p.doc || "")}</p>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+          <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Booking total</p><p class="mt-1 text-xl font-black text-slate-900">${formatMoney(total)}</p></div>
+          <button type="button" onclick="window.print()" class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800">Print / Save PDF</button>
+        </div>
+        ${ticketNumber ? "" : `<p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">K.T.A has confirmed this booking, but an airline e-ticket number has not been recorded yet. Please contact our team for ticket issuance details.</p>`}
+        <p class="mt-4 text-[10px] leading-5 text-slate-500">Please verify that passenger names match the travel documents exactly. This confirmation does not include a seat assignment or boarding barcode.</p>
+      </div>
+    </section>`;
 }
 
 
