@@ -455,27 +455,37 @@ function buildPassengerForms() {
   const container = document.getElementById("passengerFormsContainer");
   const groups = [];
   for (let i = 1; i <= state.pax.adults; i++) groups.push({ label: `Adult ${i}`, type: "Adult" });
-  for (let i = 1; i <= state.pax.kids; i++) groups.push({ label: `Child ${i} (Age 2–11)`, type: "Child" });
-  for (let i = 1; i <= state.pax.infants; i++) groups.push({ label: `Infant ${i} (On lap)`, type: "Infant" });
+  for (let i = 1; i <= state.pax.kids; i++) groups.push({ label: `Child ${i}`, detail: "Age 2–11", type: "Child" });
+  for (let i = 1; i <= state.pax.infants; i++) groups.push({ label: `Infant ${i}`, detail: "Under 2 • On lap", type: "Infant" });
 
   container.innerHTML = groups.map((g, idx) => `
-    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200">
-      <h4 class="font-bold text-slate-900 text-sm mb-3">${escapeHTML(g.label)}</h4>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">${idx + 1}</span>
+          <div class="min-w-0">
+            <h4 class="font-extrabold text-slate-900">${escapeHTML(g.label)}</h4>
+            <p class="text-[11px] text-slate-500">${escapeHTML(g.detail || "Passenger information")}</p>
+          </div>
+        </div>
+        <span class="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">Required</span>
+      </div>
+      <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">First Name</label>
-          <input type="text" required data-pax-idx="${idx}" data-pax-type="${escapeHTML(g.type)}" class="pax-first w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm" placeholder="Given name" />
+          <label class="mb-1.5 block text-xs font-bold text-slate-700" for="paxFirst${idx}">First / Given name <span class="text-rose-600">*</span></label>
+          <input id="paxFirst${idx}" type="text" required autocomplete="given-name" data-pax-idx="${idx}" data-pax-type="${escapeHTML(g.type)}" class="pax-first w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100" placeholder="As shown on travel document" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Last Name</label>
-          <input type="text" required data-pax-idx="${idx}" data-pax-type="${escapeHTML(g.type)}" class="pax-last w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm" placeholder="Surname" />
+          <label class="mb-1.5 block text-xs font-bold text-slate-700" for="paxLast${idx}">Last / Family name <span class="text-rose-600">*</span></label>
+          <input id="paxLast${idx}" type="text" required autocomplete="family-name" data-pax-idx="${idx}" data-pax-type="${escapeHTML(g.type)}" class="pax-last w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100" placeholder="As shown on travel document" />
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Passport / ID No.</label>
-          <input type="text" required class="pax-doc w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm uppercase" placeholder="Passport No." />
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-bold text-slate-700" for="paxDoc${idx}">Passport / ID number <span class="text-rose-600">*</span></label>
+          <input id="paxDoc${idx}" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" class="pax-doc w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm uppercase transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100" placeholder="Enter document number" />
+          <p class="mt-1.5 text-[11px] text-slate-500">Please check the spelling and document number before continuing.</p>
         </div>
       </div>
-    </div>
+    </section>
   `).join("");
 
   if (state.currentUser) {
