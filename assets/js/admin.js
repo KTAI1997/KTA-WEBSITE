@@ -24,8 +24,8 @@ function getStaffPermissions() {
 }
 function canAccessStaffTab(tab) {
   const p = getStaffPermissions();
-  if (p.admin) return ["excel","users","customers","tasks","bookings","staffFlights","staffFinance"].includes(tab);
-  return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFlights" && p.flights) || (tab === "staffFinance" && p.finance);
+  if (p.admin) return ["excel","users","customers","tasks","bookings","staffFinance"].includes(tab);
+  return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFinance" && p.finance);
 }
 function configureStaffWorkspace() {
   const user = state.currentUser;
@@ -43,7 +43,7 @@ function configureStaffWorkspace() {
   if (kpis) kpis.classList.toggle("hidden", !p.admin);
   const visibility = {
     adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabCustomers: p.admin, adminTabTasks: true,
-    adminTabBookings: p.admin || p.bookings, adminTabStaffFlights: p.flights, adminTabStaffFinance: p.finance
+    adminTabBookings: p.admin || p.bookings, adminTabStaffFinance: p.finance
   };
   Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
   if (!p.admin) {
@@ -56,7 +56,7 @@ function configureStaffWorkspace() {
 
 function switchAdminTab(tab) {
   if (!canAccessStaffTab(tab)) return alert("Your job title does not have access to this area.");
-  const panes = ["excel", "users", "customers", "tasks", "bookings", "staffFlights", "staffFinance"];
+  const panes = ["excel", "users", "customers", "tasks", "bookings", "staffFinance"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -69,7 +69,6 @@ function switchAdminTab(tab) {
   if (tab === "customers") loadAccounts();
   if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
   if (tab === "bookings") renderAdminBookings();
-  if (tab === "staffFlights") loadStaffFlightOperations().catch(err => console.error("Unable to load flight operations:", err));
   if (tab === "staffFinance") loadStaffFinance().catch(err => console.error("Unable to load finance summary:", err));
 }
 
@@ -778,23 +777,6 @@ async function loadStaffFinance() {
   ).join("") + '</div><p class="mt-4 text-xs text-slate-400">Aggregate figures only. Passenger names, contact details and individual booking records are not shown in this workspace.</p>';
 }
 
-async function loadStaffFlightOperations() {
-  if (!getStaffPermissions().flights) throw new Error("Your job title does not have flight operations access.");
-  const box = document.getElementById("staffFlightsList");
-  if (!box) return;
-  box.innerHTML = '<p class="text-xs text-slate-400">Loading flight catalogue...</p>';
-  const { data, error } = await window.ktaSupabase.from("flights")
-    .select("flight_no,airline,origin,destination,departure_time,arrival_time,duration,stops,cabin,price_usd,seats,is_active")
-    .order("departure_time", { ascending: true });
-  if (error) throw error;
-  if (!data || !data.length) {
-    box.innerHTML = '<p class="text-xs text-slate-400">No flight records available.</p>';
-    return;
-  }
-  box.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-white/10"><tr><th class="p-2">Flight</th><th class="p-2">Airline</th><th class="p-2">Route</th><th class="p-2">Departure</th><th class="p-2">Arrival</th><th class="p-2">Cabin</th><th class="p-2">Seats</th><th class="p-2">Status</th></tr></thead><tbody>' +
-    data.map(f => '<tr class="border-b border-white/5"><td class="p-2 font-bold text-sky-300">' + escapeHTML(f.flight_no) + '</td><td class="p-2">' + escapeHTML(f.airline) + '</td><td class="p-2">' + escapeHTML(f.origin) + ' → ' + escapeHTML(f.destination) + '</td><td class="p-2">' + escapeHTML(f.departure_time || "-") + '</td><td class="p-2">' + escapeHTML(f.arrival_time || "-") + '</td><td class="p-2">' + escapeHTML(f.cabin || "-") + '</td><td class="p-2">' + escapeHTML(f.seats) + '</td><td class="p-2">' + (f.is_active ? "ACTIVE" : "INACTIVE") + '</td></tr>').join("") +
-    '</tbody></table></div>';
-}
 
 async function loadStaffTasks() {
   const client = window.ktaSupabase;
