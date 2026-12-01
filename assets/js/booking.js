@@ -109,11 +109,19 @@ function switchSearchTab(tab) {
   document.getElementById("findReservationBox").classList.toggle("hidden", isBook);
 }
 
-function handleSearchFlights(e) {
+async function handleSearchFlights(e) {
   e.preventDefault();
   onRouteChange();
   setFlowStep(1);
-  renderFlightResults();
+  const container = document.getElementById("flightResultsList");
+  container.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Checking availability…</div>';
+  try {
+    await loadFlightInventoryForDate(document.getElementById("searchDepart").value);
+    renderFlightResults();
+  } catch (error) {
+    console.error("Unable to load date inventory:", error);
+    container.innerHTML = '<div class="p-6 text-center text-sm text-rose-700">We could not check seat availability. Please try again.</div>';
+  }
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -173,6 +181,8 @@ function renderFlightResults() {
   const sortVal = document.getElementById("filterSort").value;
 
   let list = state.flights.filter(f => {
+    const inventory = getFlightInventory(f.id, selectedDate);
+    if (!inventory || Number(inventory.seats_available) <= 0) return false;
     if (!flightOperatesOnDate(f, selectedDate)) return false;
     if (fromVal && f.from.toUpperCase() !== fromVal.toUpperCase()) return false;
     if (toVal && toVal !== "ALL" && f.to.toUpperCase() !== toVal.toUpperCase()) return false;
@@ -201,6 +211,8 @@ function renderFlightResults() {
   }
 
   container.innerHTML = list.map(f => {
+    const inventory = getFlightInventory(f.id, selectedDate);
+    const availableSeats = Number(inventory?.seats_available || 0);
     const isLCA = f.to.toUpperCase() === "LCA" || f.from.toUpperCase() === "LCA";
     return `
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl border ${isLCA ? "border-teal-200 bg-teal-50/20" : "border-slate-200 bg-white"} hover:border-sky-400 hover:shadow-md transition">
@@ -222,8 +234,8 @@ function renderFlightResults() {
 
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700">${escapeHTML(f.cabin)}</span>
-          ${Number(f.seats) > 0
-            ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold ${Number(f.seats) <= 5 ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}">${escapeHTML(f.seats)} seats left</span>`
+          ${availableSeats > 0
+            ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold ${availableSeats <= 5 ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}">${escapeHTML(availableSeats)} seats left</span>`
             : `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700">Sold out</span>`}
         </div>
       </div>
@@ -233,7 +245,7 @@ function renderFlightResults() {
           <div class="text-[11px] text-slate-400">per passenger</div>
           <div class="text-2xl font-extrabold text-slate-900">${formatMoney(f.priceUSD)}</div>
         </div>
-        ${Number(f.seats) > 0
+        ${availableSeats > 0
           ? `<button onclick="selectFlightForBooking('${escapeHTML(f.id)}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">Select Flight</button>`
           : `<button disabled class="px-5 py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed">Sold out</button>`}
       </div>
@@ -323,9 +335,18 @@ function selectFlightForBooking(flightId, keepVistaSelection = false) {
     alert("This flight does not operate on the selected date. Please search again.");
     return;
   }
-  if (Number(catalogueFlight.seats) <= 0) { alert("This flight is sold out."); return; }
-  // Keep the catalogue ID for inventory operations and attach the actual service date.
-  state.selectedFlight = { ...catalogueFlight, departureDate: selectedDate };
+  const inventory = getFlightInventory(catalogueFlight.id, selectedDate);
+  if (!inventory || Number(inventory.seats_available) <= 0) {
+    alert("No seats are available for this flight on the selected date.");
+    return;
+  }
+  // Keep the catalogue ID and exact inventory instance for date-specific booking operations.
+  state.selectedFlight = {
+    ...catalogueFlight,
+    departureDate: selectedDate,
+    inventoryInstanceId: inventory.id,
+    seatsAvailable: Number(inventory.seats_available)
+  };
   state.discountRate = 0;
   if (!keepVistaSelection) {
     state.selectedVistaMare = null;
