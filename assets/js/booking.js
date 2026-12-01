@@ -712,31 +712,67 @@ function applyPromoCode() {
 }
 
 // Luhn check for card number validation before Tranzilla dispatch
-function lookupPNRDirectly(pnr, lastName) {
+async function lookupPNRDirectly(pnr, lastName) {
   switchSearchTab("find");
   document.getElementById("pnrInput").value = pnr;
   document.getElementById("pnrLastNameInput").value = lastName;
   document.getElementById("findReservationBox").scrollIntoView({ behavior: "smooth" });
-  renderPNRResult(pnr, lastName);
+  await handleFindReservation({ preventDefault() {} });
 }
 
-function handleFindReservation(e) {
+async function handleFindReservation(e) {
   e.preventDefault();
   const pnr = document.getElementById("pnrInput").value.trim().toUpperCase();
   const lastName = document.getElementById("pnrLastNameInput").value.trim().toLowerCase();
-  renderPNRResult(pnr, lastName);
-}
-
-function renderPNRResult(pnr, lastName) {
   const box = document.getElementById("pnrResultBox");
   if (!box) return;
   box.classList.remove("hidden");
 
-  const found = state.bookings.find(b =>
-    String(b.pnr || "").toUpperCase() === pnr &&
-    Array.isArray(b.passengers) &&
-    b.passengers.some(p => String(p.lastName || "").toLowerCase() === String(lastName).toLowerCase())
-  );
+  const client = window.ktaSupabase;
+  if (!client) {
+    box.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Reservation service is temporarily unavailable. Please try again later.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Securely checking your reservation…</div>';
+
+  try {
+    const { data: authData, error: authError } = await client.auth.getUser();
+    const user = authData && authData.user;
+    if (authError || !user) {
+      box.innerHTML = '<div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Please log in to the account used to make this booking. You can then securely view your own reservations.</div>';
+      return;
+    }
+
+    // RLS plus this user_id filter ensure the lookup only reads the signed-in customer's bookings.
+    const { data, error } = await client
+      .from("bookings")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    const ownBookings = (data || []).map(bookingFromRow);
+    renderPNRResult(pnr, lastName, ownBookings);
+  } catch (error) {
+    console.error("Secure reservation lookup failed:", error);
+    box.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">We could not retrieve your reservations. Please try again later.</div>';
+  }
+}
+
+function renderPNRResult(pnr, lastName, customerBookings = []) {
+  const box = document.getElementById("pnrResultBox");
+  if (!box) return;
+  box.classList.remove("hidden");
+
+  const normalizedLastName = String(lastName || "").trim().toLowerCase();
+  const found = customerBookings.find(b => {
+    const bookingReference = String(b.rawPnr || b.pnr || "").toUpperCase();
+    const shortRequestReference = String(b.id || "").slice(0, 8).toUpperCase();
+    const referenceMatches = bookingReference === pnr || shortRequestReference === pnr;
+    const surnameMatches = Array.isArray(b.passengers) &&
+      b.passengers.some(p => String(p.lastName || "").trim().toLowerCase() === normalizedLastName);
+    return referenceMatches && surnameMatches;
+  });
 
   if (!found) {
     box.innerHTML = `
