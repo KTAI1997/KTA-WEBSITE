@@ -187,7 +187,7 @@
           <div>
             <h3 class="text-lg font-bold text-white">Bulk Flight Upload via Excel / CSV</h3>
             <p class="text-xs text-slate-300 mt-0.5">
-              Required columns: <code class="text-amber-300">FlightNo, Airline, From, To, DepTime, ArrTime, Duration, Stops, Cabin, PriceUSD, Seats</code>
+              Required columns: <code class="text-amber-300">FlightNo, Airline, From, To, DepTime, ArrTime, Duration, Stops, Cabin, PriceUSD, Seats</code><br><span class="text-slate-400">Schedule columns: ScheduleType (single/recurring), ServiceDate, ServiceStartDate, ServiceEndDate, OperatingDays (1=Mon ... 7=Sun, comma-separated).</span>
             </p>
           </div>
           <button onclick="downloadSampleExcel()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow transition flex items-center gap-2">
@@ -213,6 +213,7 @@
                 <th class="py-2 px-3">Airline</th>
                 <th class="py-2 px-3">Route</th>
                 <th class="py-2 px-3">Time</th>
+                <th class="py-2 px-3">Schedule / Dates</th>
                 <th class="py-2 px-3">Stops</th>
                 <th class="py-2 px-3">Cabin</th>
                 <th class="py-2 px-3">Price (USD)</th>
