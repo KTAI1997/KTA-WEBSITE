@@ -134,7 +134,18 @@ async function openMyBookings() {
     document.getElementById("myBookingsList").innerHTML = '<div class="text-sm text-rose-700">We could not load your bookings. Please try again later.</div>';
     return;
   }
-  renderMyBookings(data.map(bookingFromRow));
+  const bookings = data.map(bookingFromRow);
+  let requests = [];
+  if (bookings.length) {
+    const { data: requestRows, error: requestError } = await window.ktaSupabase
+      .from("booking_change_requests")
+      .select("id, booking_id, request_type, request_details, status, staff_note, created_at")
+      .eq("user_id", state.currentUser.id)
+      .in("booking_id", bookings.map(b => b.id))
+      .order("created_at", { ascending: false });
+    if (!requestError) requests = requestRows || [];
+  }
+  renderMyBookings(bookings, requests);
 }
 
 function closeMyBookings() {
@@ -154,7 +165,7 @@ function formatBookingDate(value) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : (value || "—");
 }
 
-function renderMyBookings(list) {
+function renderMyBookings(list, requests = []) {
   const box = document.getElementById("myBookingsList");
   if (!list.length) {
     box.innerHTML = '<div class="text-sm text-slate-500">You have no bookings yet.</div>';
@@ -243,6 +254,63 @@ function renderMyBookings(list) {
             <p class="text-[11px] text-slate-500">Reservation requested: ${escapeHTML(b.createdAt || "—")}. A booking reference is not a boarding pass. Ticket and payment details are shown only when recorded and confirmed by K.T.A.</p>
           </div>
         </details>
+        <section class="border-t border-slate-100 p-5">
+          <h4 class="text-sm font-extrabold text-slate-900">Need to change or cancel this booking?</h4>
+          <p class="mt-1 text-xs text-slate-500">Send a request to K.T.A. Your booking will not change or cancel automatically.</p>
+          <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[180px_1fr_auto]">
+            <select id="changeType-${escapeHTML(b.id)}" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+              <option value="change">Request a change</option>
+              <option value="cancellation">Request cancellation</option>
+            </select>
+            <input id="changeDetails-${escapeHTML(b.id)}" maxlength="2000" type="text" placeholder="Describe what you would like us to change..." class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800" />
+            <button type="button" onclick="submitBookingChangeRequest('${escapeHTML(b.id)}')" class="rounded-xl bg-[#0b1936] px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-800">Send request</button>
+          </div>
+          <div id="changeRequestMsg-${escapeHTML(b.id)}" class="mt-2 text-xs" role="status"></div>
+          ${requests.filter(r => r.booking_id === b.id).length ? `
+            <div class="mt-4 space-y-2">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Your requests</p>
+              ${requests.filter(r => r.booking_id === b.id).map(r => `
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <strong class="text-slate-800">${r.request_type === "cancellation" ? "Cancellation request" : "Change request"}</strong>
+                    <span class="rounded-full bg-white px-2 py-1 font-bold text-slate-700">${escapeHTML(r.status.replace("_"," "))}</span>
+                  </div>
+                  <p class="mt-1 text-slate-600">${escapeHTML(r.request_details)}</p>
+                  ${r.staff_note ? `<p class="mt-2 border-t border-slate-200 pt-2 text-slate-700"><strong>K.T.A response:</strong> ${escapeHTML(r.staff_note)}</p>` : ""}
+                  <p class="mt-1 text-[10px] text-slate-400">${escapeHTML(new Date(r.created_at).toLocaleString("en-GB"))}</p>
+                </div>`).join("")}
+            </div>` : ""}
+        </section>
       </article>`;
   }).join("");
+}
+
+
+async function submitBookingChangeRequest(bookingId) {
+  const client = window.ktaSupabase;
+  const msg = document.getElementById("changeRequestMsg-" + bookingId);
+  const type = document.getElementById("changeType-" + bookingId)?.value;
+  const details = (document.getElementById("changeDetails-" + bookingId)?.value || "").trim();
+  if (!client || !state.currentUser) {
+    if (msg) msg.textContent = "Please log in to submit a request.";
+    return;
+  }
+  if (details.length < 10) {
+    if (msg) msg.textContent = "Please provide at least 10 characters of detail.";
+    return;
+  }
+  if (msg) msg.textContent = "Sending your request…";
+  const { error } = await client.from("booking_change_requests").insert({
+    booking_id: bookingId,
+    user_id: state.currentUser.id,
+    request_type: type,
+    request_details: details
+  });
+  if (error) {
+    console.error("Booking change request failed:", error);
+    if (msg) msg.textContent = "We could not send your request. Please try again.";
+    return;
+  }
+  if (msg) msg.textContent = "Your request has been sent to K.T.A.";
+  await openMyBookings();
 }
