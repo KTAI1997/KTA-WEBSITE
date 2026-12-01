@@ -31,6 +31,27 @@ function handleLangChange() {
   else document.documentElement.dir = lang === "HE" ? "rtl" : "ltr";
 }
 
+function formatSearchDateDisplay(isoDate) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(isoDate || ""))) return "";
+  const [year, month, day] = isoDate.split("-");
+  return day + "/" + month + "/" + year;
+}
+
+function parseSearchDateDisplay(value) {
+  const match = String(value || "").trim().match(/^(\\d{1,2})[\\/.](\\d{1,2})[\\/.](\\d{4})$/);
+  if (!match) return "";
+  const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "";
+  return year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+}
+
+function openSearchDatePicker(id) {
+  const picker = document.getElementById(id);
+  if (picker.showPicker) picker.showPicker();
+  else picker.click();
+}
+
 function initDates() {
   const today = new Date();
   const dep = new Date(today.getTime() + 7 * 86400000);
@@ -38,6 +59,21 @@ function initDates() {
   const depIso = dep.toISOString().split("T")[0];
   document.getElementById("searchDepart").value = depIso;
   document.getElementById("searchReturn").value = ret.toISOString().split("T")[0];
+  document.getElementById("searchDepartDisplay").value = formatSearchDateDisplay(depIso);
+  document.getElementById("searchReturnDisplay").value = formatSearchDateDisplay(document.getElementById("searchReturn").value);
+  ["searchDepart", "searchReturn"].forEach((id) => {
+    const picker = document.getElementById(id);
+    const display = document.getElementById(id + "Display");
+    display.addEventListener("input", () => {
+      const iso = parseSearchDateDisplay(display.value);
+      display.setCustomValidity(display.value && !iso ? "Please enter date as DD/MM/YYYY." : "");
+      if (iso) picker.value = iso;
+    });
+    picker.addEventListener("change", () => {
+      display.value = formatSearchDateDisplay(picker.value);
+      display.setCustomValidity("");
+    });
+  });
   document.getElementById("vmCheckIn").value = depIso;
 }
 
@@ -111,6 +147,26 @@ function switchSearchTab(tab) {
 
 async function handleSearchFlights(e) {
   e.preventDefault();
+  const departDisplay = document.getElementById("searchDepartDisplay");
+  const departIso = parseSearchDateDisplay(departDisplay.value);
+  const returnDisplay = document.getElementById("searchReturnDisplay");
+  const returnIso = parseSearchDateDisplay(returnDisplay.value);
+  if (!departIso) {
+    departDisplay.setCustomValidity("Please enter departure date as DD/MM/YYYY.");
+    departDisplay.reportValidity();
+    return;
+  }
+  departDisplay.setCustomValidity("");
+  document.getElementById("searchDepart").value = departIso;
+  if (returnDisplay.value) {
+    if (!returnIso) {
+      returnDisplay.setCustomValidity("Please enter return date as DD/MM/YYYY.");
+      returnDisplay.reportValidity();
+      return;
+    }
+    returnDisplay.setCustomValidity("");
+    document.getElementById("searchReturn").value = returnIso;
+  }
   onRouteChange();
   setFlowStep(1);
   const container = document.getElementById("flightResultsList");
