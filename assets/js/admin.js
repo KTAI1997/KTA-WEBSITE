@@ -113,12 +113,87 @@ function renderAdminFlightsTable() {
       <td class="py-2 px-3 text-right whitespace-nowrap">
         <div class="inline-flex gap-1.5">
           <button type="button" onclick="toggleAdminFlightStatus('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg ${f.isActive === false ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200" : "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200"} font-bold text-[11px] transition">${f.isActive === false ? "Activate" : "Deactivate"}</button>
+          <button type="button" onclick="openFlightDateCapacities('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 font-bold text-[11px] transition">Date seats</button>
           <button type="button" onclick="openEditAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 font-bold text-[11px] transition">Edit</button>
           <button type="button" onclick="deleteAdminFlight('${escapeHTML(f.flightNo)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] transition">Delete</button>
         </div>
       </td>
     </tr>
   `).join("");
+}
+
+async function openFlightDateCapacities(flightNo) {
+  const catalogue = Array.isArray(state.adminFlights) ? state.adminFlights : state.flights;
+  const flight = catalogue.find(f => String(f.flightNo).trim().toUpperCase() === String(flightNo).trim().toUpperCase());
+  if (!flight) return alert("Flight not found. Please refresh and try again.");
+  if (state.currentUser?.role !== "admin") return alert("Only administrators can change date-specific seat capacities.");
+
+  let modal = document.getElementById("flightDateCapacityModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "flightDateCapacityModal";
+    modal.className = "fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/80 p-4";
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML =
+    '<div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">' +
+      '<div class="flex items-center justify-between gap-4 mb-2"><div>' +
+        '<h3 class="text-lg font-extrabold text-white">Seat capacity by date · ' + escapeHTML(flight.flightNo) + '</h3>' +
+        '<p class="text-xs text-slate-400 mt-1">' + escapeHTML(flight.from) + ' → ' + escapeHTML(flight.to) + '. Set a separate total capacity for every operating date.</p>' +
+      '</div><button type="button" onclick="document.getElementById(\'flightDateCapacityModal\').remove()" class="text-slate-400 hover:text-white text-2xl">×</button></div>' +
+      '<div id="flightDateCapacityContent" class="py-4 text-sm text-slate-300">Loading flight dates…</div>' +
+      '<div class="flex justify-end"><button type="button" onclick="document.getElementById(\'flightDateCapacityModal\').remove()" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-bold">Close</button></div>' +
+    '</div>';
+  const content = document.getElementById("flightDateCapacityContent");
+  try {
+    const result = await window.ktaSupabase.from("flight_instances")
+      .select("id, service_date, seats_total, seats_available, is_active")
+      .eq("flight_id", flight.id).eq("is_active", true)
+      .order("service_date", { ascending: true });
+    if (result.error) throw result.error;
+    const data = result.data || [];
+    if (!data.length) {
+      content.innerHTML = '<p class="py-6 text-center text-slate-400">No active operating dates found for this flight.</p>';
+      return;
+    }
+    const rows = data.map(row => {
+      const sold = Number(row.seats_total) - Number(row.seats_available);
+      return '<tr>' +
+        '<td class="py-3 pr-3 font-bold text-white whitespace-nowrap">' + escapeHTML(formatKtaDate(row.service_date)) + '</td>' +
+        '<td class="py-3 px-2"><input id="capacity-' + escapeHTML(row.id) + '" type="number" min="' + sold + '" step="1" value="' + Number(row.seats_total) + '" class="w-24 rounded-lg border border-white/10 bg-slate-800 px-2.5 py-2 text-white"></td>' +
+        '<td class="py-3 px-2 text-slate-300">' + sold + '</td>' +
+        '<td class="py-3 px-2 font-bold text-emerald-300">' + Number(row.seats_available) + '</td>' +
+        '<td class="py-3 pl-2 text-right"><button type="button" onclick="saveFlightDateCapacity(\'' + escapeHTML(row.id) + '\',\'' + escapeHTML(flight.flightNo) + '\')" class="px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 font-bold">Save</button></td>' +
+      '</tr>';
+    }).join("");
+    content.innerHTML =
+      '<div class="overflow-x-auto"><table class="w-full text-left text-xs">' +
+      '<thead><tr class="border-b border-white/10 text-slate-400"><th class="py-2 pr-3">Flight date</th><th class="py-2 px-2">Total seats</th><th class="py-2 px-2">Sold</th><th class="py-2 px-2">Available now</th><th class="py-2 pl-2 text-right">Action</th></tr></thead>' +
+      '<tbody class="divide-y divide-white/5">' + rows + '</tbody></table></div>' +
+      '<p class="text-[11px] text-slate-400 mt-3">Sold seats are protected. You cannot set a date capacity below the number already sold.</p>';
+  } catch (error) {
+    content.innerHTML = '<p class="text-rose-300">Could not load date capacities: ' + escapeHTML(error.message || "Unknown error") + '</p>';
+  }
+}
+
+async function saveFlightDateCapacity(instanceId, flightNo) {
+  const input = document.getElementById("capacity-" + instanceId);
+  const total = Number(input?.value);
+  if (!input || !Number.isInteger(total) || total < 0) return alert("Enter a valid whole number of seats (0 or greater).");
+  const button = input.closest("tr")?.querySelector("button");
+  if (button) { button.disabled = true; button.textContent = "Saving…"; }
+  try {
+    const result = await window.ktaSupabase.rpc("admin_set_flight_instance_capacity", {
+      p_instance_id: instanceId,
+      p_seats_total: total
+    });
+    if (result.error) throw result.error;
+    await openFlightDateCapacities(flightNo);
+    logSecurityEvent("Date-specific seat capacity updated for " + flightNo + ": " + total);
+  } catch (error) {
+    alert("Could not save seat capacity: " + (error.message || "Unknown error"));
+    if (button) { button.disabled = false; button.textContent = "Save"; }
+  }
 }
 
 function openEditAdminFlight(flightNo) {
