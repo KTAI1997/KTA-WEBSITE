@@ -365,9 +365,9 @@ function normalizeExcelDate(value) {
     }
   }
   const input = String(value).trim();
-  let match = input.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+  let match = input.match(/^(\d{1,2})\\/(\d{1,2})\\/(\d{4})$/);
   if (match) return [match[3], match[2].padStart(2, "0"), match[1].padStart(2, "0")].join("-");
-  match = input.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  match = input.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (match) return [match[1], match[2].padStart(2, "0"), match[3].padStart(2, "0")].join("-");
   return input;
 }
