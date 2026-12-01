@@ -124,7 +124,12 @@ async function handleSearchFlights(e) {
     renderFlightResults();
   } catch (error) {
     console.error("Unable to load date inventory:", error);
-    container.innerHTML = '<div class="p-6 text-center text-sm text-rose-700">We could not check seat availability. Please try again.</div>';
+    const detail = error && error.message ? error.message : "Unknown availability error";
+    container.innerHTML = `
+      <div class="p-6 text-center text-sm text-rose-700">
+        <div class="font-semibold">We could not check seat availability.</div>
+        <div class="mt-2 text-xs break-words">${escapeHTML(detail)}</div>
+      </div>`;
   }
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
 }
