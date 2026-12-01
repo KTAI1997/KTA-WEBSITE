@@ -131,7 +131,40 @@ function getDepartureHour(depTimeStr) {
   return parseInt(parts[0], 10) || 0;
 }
 
+// Interpret date-only values in UTC to avoid browser timezone shifting weekdays.
+function getIsoWeekday(dateValue) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(dateValue || ""))) return 0;
+  const [year, month, day] = dateValue.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekday === 0 ? 7 : weekday;
+}
+
+function flightOperatesOnDate(flight, selectedDate) {
+  if (!selectedDate) return false;
+  if (flight.scheduleType === "single") {
+    return flight.serviceDate === selectedDate;
+  }
+  if (flight.scheduleType === "recurring") {
+    if (!flight.serviceStartDate || !flight.serviceEndDate) return false;
+    if (selectedDate < flight.serviceStartDate || selectedDate > flight.serviceEndDate) return false;
+    const weekday = getIsoWeekday(selectedDate);
+    return Array.isArray(flight.operatingDays) &&
+      flight.operatingDays.map(Number).includes(weekday);
+  }
+  // Do not show legacy catalogue entries that have no confirmed operating date.
+  return false;
+}
+
+function formatFlightDate(dateValue) {
+  if (!dateValue) return "Date unavailable";
+  const [year, month, day] = dateValue.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
+    day: "2-digit", month: "short", year: "numeric"
+  });
+}
+
 function renderFlightResults() {
+  const selectedDate = document.getElementById("searchDepart").value;
   const fromVal = document.getElementById("searchFrom").value;
   const toVal = document.getElementById("searchTo").value;
   const cabinVal = document.getElementById("filterCabin").value;
@@ -140,6 +173,7 @@ function renderFlightResults() {
   const sortVal = document.getElementById("filterSort").value;
 
   let list = state.flights.filter(f => {
+    if (!flightOperatesOnDate(f, selectedDate)) return false;
     if (fromVal && f.from.toUpperCase() !== fromVal.toUpperCase()) return false;
     if (toVal && toVal !== "ALL" && f.to.toUpperCase() !== toVal.toUpperCase()) return false;
     if (cabinVal !== "ALL" && f.cabin.toLowerCase() !== cabinVal.toLowerCase()) return false;
@@ -172,8 +206,9 @@ function renderFlightResults() {
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl border ${isLCA ? "border-teal-200 bg-teal-50/20" : "border-slate-200 bg-white"} hover:border-sky-400 hover:shadow-md transition">
       <div class="flex flex-wrap items-center gap-6">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-extrabold text-sky-700 uppercase">${escapeHTML(f.airline)} • ${escapeHTML(f.flightNo)}</span>
+            <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">${escapeHTML(formatFlightDate(selectedDate))}</span>
             ${isLCA ? `<span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-extrabold">Vista Mare Eligible</span>` : ""}
           </div>
           <div class="flex items-center gap-3 mt-1">
@@ -249,7 +284,10 @@ function reserveVistaMareWithLCA(unitId) {
   document.getElementById("searchTo").value = "LCA";
   onRouteChange();
 
-  const lcaFlight = state.flights.find(f => f.to.toUpperCase() === "LCA");
+  const selectedDate = document.getElementById("searchDepart").value;
+  const lcaFlight = state.flights.find(f =>
+    f.to.toUpperCase() === "LCA" && flightOperatesOnDate(f, selectedDate)
+  );
   if (lcaFlight) {
     selectFlightForBooking(lcaFlight.id, true);
   } else {
@@ -278,10 +316,16 @@ function setFlowStep(step) {
 }
 
 function selectFlightForBooking(flightId, keepVistaSelection = false) {
-  const flight = state.flights.find(f => f.id === flightId);
-  if (!flight) return;
-  if (Number(flight.seats) <= 0) { alert("This flight is sold out."); return; }
-  state.selectedFlight = flight;
+  const catalogueFlight = state.flights.find(f => f.id === flightId);
+  if (!catalogueFlight) return;
+  const selectedDate = document.getElementById("searchDepart").value;
+  if (!flightOperatesOnDate(catalogueFlight, selectedDate)) {
+    alert("This flight does not operate on the selected date. Please search again.");
+    return;
+  }
+  if (Number(catalogueFlight.seats) <= 0) { alert("This flight is sold out."); return; }
+  // Keep the catalogue ID for inventory operations and attach the actual service date.
+  state.selectedFlight = { ...catalogueFlight, departureDate: selectedDate };
   state.discountRate = 0;
   if (!keepVistaSelection) {
     state.selectedVistaMare = null;
@@ -388,6 +432,7 @@ function renderOrderSummary(targetId) {
     <div class="pb-3 border-b border-slate-200 text-xs space-y-1">
       <div class="font-bold text-slate-900 text-sm">${escapeHTML(f.from)} → ${escapeHTML(f.to)} (${escapeHTML(f.flightNo)})</div>
       <div class="text-slate-600">${escapeHTML(f.airline)} • ${escapeHTML(f.cabin)}</div>
+      <div class="text-slate-500">Flight date: ${escapeHTML(formatFlightDate(f.departureDate))}</div>
       <div class="text-slate-500">Depart ${escapeHTML(f.depTime)} • Arrive ${escapeHTML(f.arrTime)} (${escapeHTML(f.duration)})</div>
     </div>
     <div class="py-3 border-b border-slate-200 text-xs space-y-2">
