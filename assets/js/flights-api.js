@@ -31,12 +31,16 @@ function flightToRow(f) {
   };
 }
 async function loadRemoteFlights() {
-  if (!window.ktaSupabase) return false;
+  if (!window.ktaSupabase) {
+    throw new Error("Supabase client is not initialized. Check the Supabase SDK and browser connection.");
+  }
   const { data, error } = await window.ktaSupabase.from("flights").select("*")
     .eq("is_active", true).order("created_at", { ascending: true });
-  if (error) { console.error("Unable to load flights:", error.message); return false; }
-  if (!data || !data.length) return false;
-  state.flights = data.map(flightFromRow);
+  if (error) {
+    console.error("Unable to load flights:", error);
+    throw new Error("Flight catalogue query failed: " + (error.message || "Unknown database error"));
+  }
+  state.flights = (data || []).map(flightFromRow);
   return true;
 }
 // Per-date inventory loaded for the currently selected departure date.
