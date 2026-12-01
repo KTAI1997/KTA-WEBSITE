@@ -133,7 +133,7 @@ function getDepartureHour(depTimeStr) {
 
 // Interpret date-only values in UTC to avoid browser timezone shifting weekdays.
 function getIsoWeekday(dateValue) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(dateValue || ""))) return 0;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateValue || ""))) return 0;
   const [year, month, day] = dateValue.split("-").map(Number);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return weekday === 0 ? 7 : weekday;
