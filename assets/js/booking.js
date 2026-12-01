@@ -520,33 +520,127 @@ function renderOrderSummary(targetId) {
   const el = document.getElementById(targetId);
   const f = state.selectedFlight;
   if (!f || !el) return;
+
   const t = calculateTotalsUSD();
-  const vistaUnit = state.selectedVistaMare ? VISTA_MARE_UNITS.find(u => u.id === state.selectedVistaMare.unitId) : null;
+  const vistaUnit = state.selectedVistaMare
+    ? VISTA_MARE_UNITS.find(u => u.id === state.selectedVistaMare.unitId)
+    : null;
+  const passengerCount = state.pax.adults + state.pax.kids + state.pax.infants;
+  const passengerNames = Array.isArray(state.passengers) && state.passengers.length
+    ? state.passengers.map((p, i) => `
+        <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-800">${i + 1}. ${escapeHTML([p.firstName, p.lastName].filter(Boolean).join(" "))}</div>
+            <div class="text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}</div>
+          </div>
+          <div class="text-[11px] font-mono text-slate-500 break-all text-right">${escapeHTML(p.doc || "")}</div>
+        </div>`).join("")
+    : "";
 
   el.innerHTML = `
-    <h3 class="font-extrabold text-slate-900 text-base mb-3">Order Summary</h3>
-    <div class="pb-3 border-b border-slate-200 text-xs space-y-1">
-      <div class="font-bold text-slate-900 text-sm">${escapeHTML(f.from)} → ${escapeHTML(f.to)} (${escapeHTML(f.flightNo)})</div>
-      <div class="text-slate-600">${escapeHTML(f.airline)} • ${escapeHTML(f.cabin)}</div>
-      <div class="text-slate-500">Flight date: ${escapeHTML(formatFlightDate(f.departureDate))}</div>
-      <div class="text-slate-500">Depart ${escapeHTML(f.depTime)} • Arrive ${escapeHTML(f.arrTime)} (${escapeHTML(f.duration)})</div>
-    </div>
-    <div class="py-3 border-b border-slate-200 text-xs space-y-2">
-      <div class="flex justify-between"><span class="text-slate-600">Flight Fare (${state.pax.adults} Adt, ${state.pax.kids} Chd, ${state.pax.infants} Inf)</span><span class="font-bold">${formatMoney(t.baseUSD)}</span></div>
-      <div class="flex justify-between"><span class="text-slate-600">Airport Taxes & Carrier Fees</span><span class="font-bold">${formatMoney(t.taxesUSD)}</span></div>
-      ${vistaUnit ? `
-        <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 space-y-1">
-          <div class="font-extrabold">Vista Mare: ${escapeHTML(vistaUnit.name)}</div>
-          <div class="flex justify-between">
-            <span>${state.selectedVistaMare.nights} nights ${state.selectedVistaMare.transfer ? "+ LCA Transfer ($45)" : ""}</span>
-            <span class="font-bold">${t.vistaUSD > 0 ? formatMoney(t.vistaUSD) : "Hotel Rate Direct"}</span>
+    <div class="space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-blue-700">K.T.A • Booking</p>
+          <h3 class="mt-1 text-lg font-extrabold tracking-tight text-slate-900">Reservation summary</h3>
+        </div>
+        <span class="rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-blue-700">Review</span>
+      </div>
+
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="bg-gradient-to-r from-slate-900 to-slate-700 px-4 py-4 text-white">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-widest text-slate-300">Flight itinerary</p>
+              <p class="mt-1 text-xl font-extrabold tracking-wide">${escapeHTML(f.from)} <span class="text-blue-300">→</span> ${escapeHTML(f.to)}</p>
+            </div>
+            <div class="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-right">
+              <p class="text-[9px] uppercase tracking-wider text-slate-300">Flight</p>
+              <p class="text-sm font-extrabold">${escapeHTML(f.flightNo)}</p>
+            </div>
           </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 p-4">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Departure</p>
+            <p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(f.depTime || "—")}</p>
+            <p class="text-xs text-slate-500">${escapeHTML(f.from)}</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Arrival</p>
+            <p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(f.arrTime || "—")}</p>
+            <p class="text-xs text-slate-500">${escapeHTML(f.to)}</p>
+          </div>
+          <div class="col-span-2 border-t border-slate-100 pt-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Travel date</p>
+                <p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(formatFlightDate(f.departureDate))}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Airline • Cabin</p>
+                <p class="mt-1 text-xs font-bold text-slate-700">${escapeHTML(f.airline)} • ${escapeHTML(f.cabin)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHTML(f.duration || "")}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Passengers</h4>
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">${passengerCount} total</span>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-600">
+          <span class="rounded-lg bg-slate-50 px-2.5 py-1.5">${state.pax.adults} Adult(s)</span>
+          <span class="rounded-lg bg-slate-50 px-2.5 py-1.5">${state.pax.kids} Child(ren)</span>
+          <span class="rounded-lg bg-slate-50 px-2.5 py-1.5">${state.pax.infants} Infant(s)</span>
+        </div>
+        ${passengerNames ? `<div class="mt-3 border-t border-slate-100 pt-2">${passengerNames}</div>` : ""}
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Price breakdown</h4>
+        <div class="mt-3 space-y-3 text-xs">
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-slate-600">Flight fare</span>
+            <span class="font-bold text-slate-900">${formatMoney(t.baseUSD)}</span>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-slate-600">Airport taxes & carrier fees</span>
+            <span class="font-bold text-slate-900">${formatMoney(t.taxesUSD)}</span>
+          </div>
+          ${vistaUnit ? `
+            <div class="rounded-xl bg-teal-50 p-3 text-teal-900">
+              <div class="font-extrabold">Vista Mare • ${escapeHTML(vistaUnit.name)}</div>
+              <div class="mt-1 flex justify-between gap-3">
+                <span>${state.selectedVistaMare.nights} night(s)${state.selectedVistaMare.transfer ? " + LCA transfer" : ""}</span>
+                <span class="font-bold">${t.vistaUSD > 0 ? formatMoney(t.vistaUSD) : "Hotel Rate Direct"}</span>
+              </div>
+            </div>` : ""}
+          ${t.discountUSD > 0 ? `
+            <div class="flex items-center justify-between gap-3 font-bold text-emerald-700">
+              <span>Promotion discount</span><span>−${formatMoney(t.discountUSD)}</span>
+            </div>` : ""}
+        </div>
+        <div class="mt-4 border-t border-dashed border-slate-200 pt-4">
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Total amount</p>
+              <p class="mt-1 text-[10px] text-slate-400">All prices in USD</p>
+            </div>
+            <p class="text-2xl font-black tracking-tight text-blue-700">${formatMoney(t.totalUSD)}</p>
+          </div>
+        </div>
+      </div>
+
+      ${state.lastSavedRef && targetId === "summaryStep3" ? `
+        <div class="rounded-xl border border-blue-100 bg-blue-50 px-3 py-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Reservation reference</p>
+          <p class="mt-1 font-mono text-sm font-extrabold tracking-wider text-slate-900">${escapeHTML(state.lastSavedRef)}</p>
         </div>` : ""}
-      ${t.discountUSD > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Promo Discount</span><span>-${formatMoney(t.discountUSD)}</span></div>` : ""}
-    </div>
-    <div class="pt-3 flex items-center justify-between">
-      <span class="font-extrabold text-slate-900">Total Due (Tranzilla)</span>
-      <span class="text-xl font-extrabold text-blue-700">${formatMoney(t.totalUSD)}</span>
+      <p class="text-[10px] leading-5 text-slate-500">Please check the travel date, passenger details and total amount before continuing.</p>
     </div>
   `;
 }
