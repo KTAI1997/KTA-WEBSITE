@@ -2131,3 +2131,40 @@ footer a:hover, footer button:hover {
   color: #1e293b;
 }
 
+/* Manage Booking active tab and result-card contrast fixes */
+#tabFindRes[class~="bg-[#0b1936]"] {
+  color: #ffffff !important;
+  background-color: #0b1936 !important;
+}
+#tabFindRes[class~="bg-slate-100"] {
+  color: #1e293b !important;
+  background-color: #f1f5f9 !important;
+}
+#tabFindRes:hover {
+  filter: brightness(.97);
+}
+#findReservationBox #pnrResultBox [class~="text-slate-300"],
+#findReservationBox #pnrResultBox [class~="text-slate-400"],
+#findReservationBox #pnrResultBox [class~="text-slate-500"] {
+  color: #475569 !important;
+}
+#findReservationBox #pnrResultBox [class~="text-slate-600"] {
+  color: #334155 !important;
+}
+#findReservationBox #pnrResultBox [class~="text-slate-700"],
+#findReservationBox #pnrResultBox [class~="text-slate-800"] {
+  color: #1e293b !important;
+}
+#findReservationBox #pnrResultBox [class~="text-slate-900"],
+#findReservationBox #pnrResultBox [class~="text-slate-950"] {
+  color: #0f172a !important;
+}
+#findReservationBox #pnrResultBox [class~="border-slate-100"],
+#findReservationBox #pnrResultBox [class~="border-slate-200"] {
+  border-color: #cbd5e1 !important;
+}
+#findReservationBox #pnrResultBox p,
+#findReservationBox #pnrResultBox li {
+  line-height: 1.65;
+}
+
