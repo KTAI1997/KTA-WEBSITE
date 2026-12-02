@@ -410,17 +410,103 @@ function selectFlightForBooking(flightId, keepVistaSelection = false) {
     ...catalogueFlight,
     departureDate: selectedDate,
     inventoryInstanceId: inventory.id,
-    seatsAvailable: Number(inventory.seats_available)
+    seatsAvailable: Number(inventory.seats_available),
+    seatsTotal: Number(inventory.seats_total || inventory.seats_available)
   };
+  state.selectedSeats = [];
+  state.occupiedSeats = [];
   state.discountRate = 0;
   if (!keepVistaSelection) {
     state.selectedVistaMare = null;
   }
   buildPassengerForms();
+  populateSeatPassengerOptions();
+  loadAndRenderSeatMap();
   populateStep2VistaSelect();
   renderOrderSummary("summaryStep2");
   setFlowStep(2);
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
+}
+
+function getSeatEligiblePassengers() {
+  const list = [];
+  for (let i = 0; i < state.pax.adults; i++) list.push({ index: i, label: `Adult ${i + 1}` });
+  for (let i = 0; i < state.pax.kids; i++) list.push({ index: state.pax.adults + i, label: `Child ${i + 1}` });
+  return list;
+}
+
+function populateSeatPassengerOptions() {
+  const select = document.getElementById("seatPassengerSelect");
+  if (!select) return;
+  select.innerHTML = getSeatEligiblePassengers().map(p =>
+    `<option value="${p.index}">${escapeHTML(p.label)}</option>`
+  ).join("");
+}
+
+async function loadAndRenderSeatMap() {
+  const map = document.getElementById("seatMapContainer");
+  if (!map || !state.selectedFlight) return;
+  map.innerHTML = '<p class="p-4 text-sm text-slate-500">Loading seat availability…</p>';
+  const client = window.ktaSupabase;
+  if (!client) {
+    map.innerHTML = '<p class="p-4 text-sm text-rose-600">Seat selection is temporarily unavailable.</p>';
+    return;
+  }
+  const { data, error } = await client.from("flight_seat_assignments")
+    .select("seat_number,status,created_at")
+    .eq("flight_instance_id", state.selectedFlight.inventoryInstanceId);
+  if (error) {
+    console.error("Seat map load failed:", error);
+    map.innerHTML = '<p class="p-4 text-sm text-rose-600">Could not load seat availability. Please try again.</p>';
+    return;
+  }
+  const cutoff = Date.now() - 20 * 60 * 1000;
+  state.occupiedSeats = (data || []).filter(x =>
+    x.status === "sold" || new Date(x.created_at).getTime() > cutoff
+  ).map(x => x.seat_number);
+  renderSeatMap();
+}
+
+function renderSeatMap() {
+  const map = document.getElementById("seatMapContainer");
+  const count = document.getElementById("selectedSeatCount");
+  if (!map || !state.selectedFlight) return;
+  const capacity = Math.max(6, Number(state.selectedFlight.seatsTotal || 180));
+  const rows = Math.max(1, Math.ceil(capacity / 6));
+  const selected = new Map((state.selectedSeats || []).map(x => [x.seatNumber, x.passengerIndex]));
+  const currentPassenger = Number(document.getElementById("seatPassengerSelect")?.value || 0);
+  const rowHtml = [];
+  for (let row = 1; row <= rows; row++) {
+    const cells = ["A","B","C","D","E","F"].map(letter => {
+      const seat = row + letter;
+      const passengerIndex = selected.get(seat);
+      const isMine = passengerIndex !== undefined;
+      const occupied = state.occupiedSeats.includes(seat) && !isMine;
+      const active = isMine && passengerIndex === currentPassenger;
+      const cls = occupied
+        ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+        : active ? "bg-blue-700 text-white ring-2 ring-blue-300"
+        : isMine ? "bg-sky-100 text-blue-800 border-blue-300"
+        : "bg-white text-slate-700 border-slate-300 hover:bg-blue-50 hover:border-blue-400";
+      return `<button type="button" ${occupied ? "disabled" : ""} onclick="assignSeatToPassenger('${seat}')" class="h-9 w-9 sm:h-10 sm:w-10 rounded-lg border text-[11px] font-extrabold transition ${cls}" aria-label="Seat ${seat}">${seat}</button>`;
+    });
+    rowHtml.push(`<div class="flex items-center justify-center gap-2 sm:gap-3 mb-2"><span class="w-5 text-right text-[10px] font-bold text-slate-400">${row}</span>${cells.slice(0,3).join("")}<span class="w-4 text-center text-[9px] text-slate-300">│</span>${cells.slice(3).join("")}</div>`);
+  }
+  map.innerHTML = `<div class="mx-auto mb-4 w-3/4 rounded-t-[50%] border-t-4 border-slate-300 pt-2 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Front of aircraft</div><div class="max-h-[440px] overflow-y-auto px-1">${rowHtml.join("")}</div>`;
+  const eligible = getSeatEligiblePassengers();
+  const complete = eligible.filter(p => state.selectedSeats.some(x => x.passengerIndex === p.index)).length;
+  if (count) count.textContent = `${complete} / ${eligible.length} seats selected`;
+}
+
+function assignSeatToPassenger(seatNumber) {
+  const passengerIndex = Number(document.getElementById("seatPassengerSelect")?.value || 0);
+  if (state.occupiedSeats.includes(seatNumber) && !state.selectedSeats.some(x => x.seatNumber === seatNumber)) return;
+  state.selectedSeats = state.selectedSeats.filter(x =>
+    x.passengerIndex !== passengerIndex && x.seatNumber !== seatNumber
+  );
+  state.selectedSeats.push({ passengerIndex, seatNumber });
+  renderSeatMap();
+  renderOrderSummary("summaryStep2");
 }
 
 function populateStep2VistaSelect() {
@@ -531,7 +617,7 @@ function renderOrderSummary(targetId) {
         <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-800">${i + 1}. ${escapeHTML([p.firstName, p.lastName].filter(Boolean).join(" "))}</div>
-            <div class="text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}</div>
+            <div class="text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}${state.selectedSeats?.find(s => s.passengerIndex === i) ? ` • Seat ${escapeHTML(state.selectedSeats.find(s => s.passengerIndex === i).seatNumber)}` : ""}</div>
           </div>
           <div class="text-[11px] font-mono text-slate-500 break-all text-right">${escapeHTML(p.doc || "")}</div>
         </div>`).join("")
@@ -672,11 +758,16 @@ async function goToPaymentStep(e) {
     return;
   }
 
-  const requestKey = JSON.stringify([state.selectedFlight && state.selectedFlight.id, state.passengers, state.contact, state.selectedVistaMare, document.getElementById("searchDepart").value, calculateTotalsUSD().totalUSD]);
+  const eligiblePassengers = state.passengers.map((p, index) => ({ p, index })).filter(x => x.p.type !== "Infant");
+  if (eligiblePassengers.some(x => !state.selectedSeats.some(s => s.passengerIndex === x.index))) {
+    alert("Please select a seat for every adult and child passenger. Infants travelling on a lap do not need a seat.");
+    return;
+  }
+  const requestKey = JSON.stringify([state.selectedFlight && state.selectedFlight.id, state.passengers, state.contact, state.selectedVistaMare, state.selectedSeats, document.getElementById("searchDepart").value, calculateTotalsUSD().totalUSD]);
   const notice = document.getElementById("reservationNotice");
   if (state.lastSavedRequestKey !== requestKey) {
     try {
-      state.lastBookingId = await saveBookingRequest();
+      state.lastBookingId = await saveBookingRequest(state.selectedSeats);
       state.lastSavedRef = state.lastBookingId.slice(0, 8).toUpperCase();
       state.lastSavedRequestKey = requestKey;
       // Notify K.T.A staff by e-mail (best effort, never blocks the customer).
