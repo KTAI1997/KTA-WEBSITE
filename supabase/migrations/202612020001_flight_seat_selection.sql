@@ -18,8 +18,13 @@ create index if not exists flight_seat_assignments_instance_status_idx
 
 alter table public.flight_seat_assignments enable row level security;
 drop policy if exists "flight_seats_read_occupied" on public.flight_seat_assignments;
-create policy "flight_seats_read_occupied"
-  on public.flight_seat_assignments for select to anon, authenticated
+drop policy if exists "flight_seats_read_occupied_public" on public.flight_seat_assignments;
+drop policy if exists "flight_seats_read_occupied_staff" on public.flight_seat_assignments;
+create policy "flight_seats_read_occupied_public"
+  on public.flight_seat_assignments for select to anon
+  using (status = 'sold' or (status = 'reserved' and created_at > now() - interval '20 minutes'));
+create policy "flight_seats_read_occupied_staff"
+  on public.flight_seat_assignments for select to authenticated
   using (
     status = 'sold'
     or (status = 'reserved' and created_at > now() - interval '20 minutes')
@@ -229,10 +234,15 @@ begin
 
   select count(*) into v_assigned
     from public.flight_seat_assignments
-   where booking_id = p_booking_id
-     and status = 'reserved'
-     and created_at > now() - interval '20 minutes';
-  if v_assigned > 0 and v_assigned <> v_seats then
+   where booking_id = p_booking_id;
+  if v_assigned > 0 and (
+    v_assigned <> v_seats
+    or exists (
+      select 1 from public.flight_seat_assignments
+       where booking_id = p_booking_id
+         and (status <> 'reserved' or created_at <= now() - interval '20 minutes')
+    )
+  ) then
     raise exception 'The seat reservation has expired or is incomplete. Please resolve seats before confirming.';
   end if;
 
