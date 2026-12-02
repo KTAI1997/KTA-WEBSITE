@@ -2168,3 +2168,30 @@ footer a:hover, footer button:hover {
   line-height: 1.65;
 }
 
+/* Manage Booking — make the booking reference field and reference value unmistakably readable */
+#findReservationBox label:has(+ #pnrInput) {
+  color: #102b45 !important;
+  font-weight: 900 !important;
+}
+#findReservationBox #pnrInput {
+  color: #082b4c !important;
+  font-weight: 800 !important;
+  background-color: #ffffff !important;
+  border: 1.5px solid #7894b2 !important;
+  opacity: 1 !important;
+}
+#findReservationBox #pnrInput::placeholder {
+  color: #475569 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
+#findReservationBox #pnrResultBox .font-mono {
+  color: #064b82 !important;
+  opacity: 1 !important;
+  font-weight: 900 !important;
+}
+#findReservationBox #pnrResultBox p[class~="text-slate-400"] {
+  color: #334155 !important;
+  font-weight: 800 !important;
+}
+
