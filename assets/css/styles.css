@@ -2088,3 +2088,46 @@ footer a:hover, footer button:hover {
     background-position: 58% center;
   }
 }
+
+/* Manage Booking — stronger text contrast and clearer form controls */
+#findReservationBox {
+  color: #10213d;
+}
+#findReservationBox label {
+  color: #334155 !important;
+  font-weight: 800;
+}
+#findReservationBox input {
+  color: #10213d !important;
+  background-color: #fff !important;
+  border-color: #b8c7d9 !important;
+}
+#findReservationBox input::placeholder {
+  color: #64748b !important;
+  opacity: 1;
+}
+#findReservationBox > p {
+  color: #475569 !important;
+  font-weight: 600;
+}
+#findReservationBox #pnrResultBox {
+  color: #1e293b;
+}
+#findReservationBox #pnrResultBox [class~="text-slate-400"],
+#findReservationBox #pnrResultBox [class~="text-slate-500"] {
+  color: #475569 !important;
+}
+#findReservationBox #pnrResultBox [class~="text-slate-600"] {
+  color: #334155 !important;
+}
+#findReservationBox #pnrResultBox [class~="text-slate-700"] {
+  color: #1e293b !important;
+}
+#findReservationBox #pnrResultBox [class~="border-slate-100"],
+#findReservationBox #pnrResultBox [class~="border-slate-200"] {
+  border-color: #cbd5e1 !important;
+}
+#tabFindRes {
+  color: #1e293b;
+}
+
