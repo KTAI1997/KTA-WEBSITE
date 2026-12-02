@@ -411,7 +411,7 @@ function selectFlightForBooking(flightId, keepVistaSelection = false) {
     departureDate: selectedDate,
     inventoryInstanceId: inventory.id,
     seatsAvailable: Number(inventory.seats_available),
-    seatsTotal: 180,
+    seatsTotal: Number(inventory.cabin_capacity || 180),
     seatsAvailable: Number(inventory.seats_available || 0)
   };
   state.selectedSeats = [];
@@ -475,8 +475,8 @@ function renderSeatMap() {
   const count = document.getElementById("selectedSeatCount");
   if (!map || !state.selectedFlight) return;
 
-  const capacity = 180;
-  const rows = 30;
+  const capacity = Math.max(6, Number(state.selectedFlight.seatsTotal || 180));
+  const rows = Math.ceil(capacity / 6);
   const selected = new Map((state.selectedSeats || []).map(x => [x.seatNumber, x.passengerIndex]));
   const currentPassenger = Number(document.getElementById("seatPassengerSelect")?.value || 0);
   const reservedCount = Number(state.reservedSeatCount || 0);
