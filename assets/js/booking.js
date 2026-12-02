@@ -1080,7 +1080,7 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
           <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Booking total</p><p class="mt-1 text-xl font-black text-slate-900">${formatMoney(total)}</p></div>
           <button type="button" onclick="printBookingConfirmation()" class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800">Print / Save PDF</button>
         </div>
-        ${ticketNumber ? "" : `<p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">K.T.A has confirmed this booking, but an airline e-ticket number has not been recorded yet. Please contact our team for ticket issuance details.</p>`}
+        ${ticketNumber ? "" : `<div class="booking-ticket-warning mt-4 rounded-xl p-4 text-sm leading-6" role="note"><strong class="block text-sm font-extrabold">E-ticket information</strong><span class="mt-1 block">K.T.A has confirmed this booking, but an airline e-ticket number has not been recorded yet. Please contact our team for ticket issuance details.</span></div>`}
         <p class="mt-4 text-[10px] leading-5 text-slate-500">Please verify that passenger names match the travel documents exactly. This confirmation does not include a seat assignment or boarding barcode.</p>
       </div>
     </section>`;
