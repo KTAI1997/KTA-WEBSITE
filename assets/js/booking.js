@@ -297,8 +297,8 @@ function renderFlightResults() {
               <span class="flight-route__duration">${escapeHTML(f.duration)}</span>
               <span class="flight-route__line" aria-hidden="true"></span>
               <span class="flight-route__plane" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
-                  <path d="M21.5 3.5a1 1 0 0 0-1.1-.2L2.8 10.8a1 1 0 0 0 .1 1.9l7.1 2.1 2.1 7.1a1 1 0 0 0 1.9.1l7.5-17.6a1 1 0 0 0 0-.9ZM12.8 18.5l-1.3-4.4 5.2-5.2-1.4-1.4-5.2 5.2-4.4-1.3 12.8-5.5-5.7 12.6Z"/>
+                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true">
+                  <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16Z"/>
                 </svg>
               </span>
             </div>
@@ -1024,8 +1024,8 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
               <span class="flight-route__duration">${escapeHTML(flight.duration || "Flight route")}</span>
               <span class="flight-route__line" aria-hidden="true"></span>
               <span class="flight-route__plane" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
-                  <path d="M21.5 3.5a1 1 0 0 0-1.1-.2L2.8 10.8a1 1 0 0 0 .1 1.9l7.1 2.1 2.1 7.1a1 1 0 0 0 1.9.1l7.5-17.6a1 1 0 0 0 0-.9ZM12.8 18.5l-1.3-4.4 5.2-5.2-1.4-1.4-5.2 5.2-4.4-1.3 12.8-5.5-5.7 12.6Z"/>
+                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true">
+                  <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16Z"/>
                 </svg>
               </span>
             </div>
