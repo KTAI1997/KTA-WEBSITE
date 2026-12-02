@@ -137,6 +137,54 @@ $$;
 revoke all on function public.reserve_booking_seats(uuid, uuid, jsonb) from public, anon;
 grant execute on function public.reserve_booking_seats(uuid, uuid, jsonb) to authenticated;
 
+-- Create the pending booking and reserve its seats in one database transaction.
+create or replace function public.create_booking_with_seats(
+  p_flight_snapshot jsonb,
+  p_passenger_data jsonb,
+  p_contact_email text,
+  p_contact_phone text,
+  p_depart_date date,
+  p_total_usd numeric,
+  p_seats jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_booking_id uuid;
+  v_instance_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Please log in before creating a booking';
+  end if;
+  if jsonb_typeof(p_passenger_data) <> 'array' or jsonb_array_length(p_passenger_data) = 0 then
+    raise exception 'Passenger details are required';
+  end if;
+
+  v_instance_id := nullif(p_flight_snapshot->>'inventoryInstanceId', '')::uuid;
+  if v_instance_id is null then
+    raise exception 'Flight inventory reference is missing';
+  end if;
+
+  insert into public.bookings (
+    user_id, status, flight_snapshot, passenger_data,
+    contact_email, contact_phone, depart_date, total_usd
+  ) values (
+    (select auth.uid()), 'pending', p_flight_snapshot, p_passenger_data,
+    trim(p_contact_email), nullif(trim(coalesce(p_contact_phone,'')), ''),
+    p_depart_date, p_total_usd
+  ) returning id into v_booking_id;
+
+  perform public.reserve_booking_seats(v_booking_id, v_instance_id, p_seats);
+  return v_booking_id;
+end;
+$;
+
+revoke all on function public.create_booking_with_seats(jsonb,jsonb,text,text,date,numeric,jsonb) from public, anon;
+grant execute on function public.create_booking_with_seats(jsonb,jsonb,text,text,date,numeric,jsonb) to authenticated;
+
 -- Keep seat assignments when a booking is confirmed.
 create or replace function public.confirm_booking(
   p_booking_id uuid,
