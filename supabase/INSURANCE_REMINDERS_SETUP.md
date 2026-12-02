@@ -56,7 +56,7 @@ select cron.schedule(
 );
 ```
 
-This runs daily at 07:00 Israel time only if the project's database timezone is set to Asia/Jerusalem; otherwise adjust the cron time to the database timezone. The function itself calculates expiry dates using Asia/Jerusalem.
+This runs daily at 05:00 UTC (approximately 07:00 in Israel during winter and 08:00 during daylight-saving time). The function calculates expiry dates using Asia/Jerusalem, so the reminder date remains correct.
 
 If you need to change the schedule later, unschedule the existing job first:
 ```sql
