@@ -29,7 +29,7 @@ function bookingFromRow(r) {
   };
 }
 
-async function saveBookingRequest() {
+async function saveBookingRequest(selectedSeats = []) {
   const client = window.ktaSupabase;
   if (!client) throw new Error("Service is temporarily unavailable.");
   const { data: sessionData } = await client.auth.getSession();
@@ -62,9 +62,17 @@ async function saveBookingRequest() {
     total_usd: totals.totalUSD
   };
 
-  const { data, error } = await client.from("bookings").insert(row).select("id").single();
+  const { data, error } = await client.rpc("create_booking_with_seats", {
+    p_flight_snapshot: snapshot,
+    p_passenger_data: state.passengers,
+    p_contact_email: state.contact.email,
+    p_contact_phone: state.contact.phone || "",
+    p_depart_date: departDate,
+    p_total_usd: totals.totalUSD,
+    p_seats: selectedSeats
+  });
   if (error) throw new Error(error.message);
-  return String(data.id);
+  return String(data);
 }
 
 async function loadRemoteBookings() {
