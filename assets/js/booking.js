@@ -477,7 +477,9 @@ function renderSeatMap() {
   const currentPassenger = Number(document.getElementById("seatPassengerSelect")?.value || 0);
   const rowHtml = [];
   for (let row = 1; row <= rows; row++) {
-    const cells = ["A","B","C","D","E","F"].map(letter => {
+    const cells = ["A","B","C","D","E","F"].map((letter, seatIndex) => {
+      const seatOrdinal = (row - 1) * 6 + seatIndex + 1;
+      if (seatOrdinal > capacity) return '<span class="h-9 w-9 sm:h-10 sm:w-10"></span>';
       const seat = row + letter;
       const passengerIndex = selected.get(seat);
       const isMine = passengerIndex !== undefined;
