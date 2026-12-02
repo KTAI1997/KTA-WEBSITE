@@ -2195,87 +2195,97 @@ footer a:hover, footer button:hover {
   font-weight: 800 !important;
 }
 
-/* Print only the booking confirmation on a single A4 page */
+/* Print a standalone, single-page booking confirmation only */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 7mm;
   }
 
   html, body {
+    width: 100% !important;
     min-height: 0 !important;
     height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: #ffffff !important;
+    overflow: hidden !important;
+    background: #fff !important;
   }
 
-  body * {
-    visibility: hidden !important;
+  body.kta-print-confirmation-only > *:not(#ticketConfirmationBox) {
+    display: none !important;
   }
 
-  #ticketConfirmationBox,
-  #ticketConfirmationBox * {
-    visibility: visible !important;
-  }
-
-  #ticketConfirmationBox {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
+  body.kta-print-confirmation-only > #ticketConfirmationBox {
+    display: block !important;
+    position: static !important;
     width: 100% !important;
     max-width: none !important;
+    max-height: 283mm !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    overflow: visible !important;
-    background: #ffffff !important;
+    background: #fff !important;
     color: #0f172a !important;
-    zoom: .76;
+    zoom: .78;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
+  #ticketConfirmationBox::before {
+    display: none !important;
+  }
+
   #ticketConfirmationBox > div:first-child {
-    padding: 10px 16px !important;
+    padding: 8px 14px !important;
   }
 
   #ticketConfirmationBox > div:nth-child(2) {
-    padding: 12px 16px !important;
+    padding: 10px 14px !important;
   }
 
   #ticketConfirmationBox .py-6 {
-    padding-top: 10px !important;
-    padding-bottom: 10px !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
   }
 
   #ticketConfirmationBox .mt-5 {
-    margin-top: 10px !important;
+    margin-top: 7px !important;
   }
 
   #ticketConfirmationBox .pb-5 {
-    padding-bottom: 10px !important;
+    padding-bottom: 7px !important;
   }
 
   #ticketConfirmationBox .pt-5 {
-    padding-top: 10px !important;
+    padding-top: 7px !important;
   }
 
   #ticketConfirmationBox .gap-5 {
-    gap: 10px !important;
+    gap: 7px !important;
   }
 
-  #ticketConfirmationBox button[onclick="window.print()"] {
+  #ticketConfirmationBox .p-4 {
+    padding: 9px !important;
+  }
+
+  #ticketConfirmationBox .py-3 {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+
+  #ticketConfirmationBox button[onclick="printBookingConfirmation()"] {
     display: none !important;
   }
 
   #ticketConfirmationBox img {
-    max-width: 6rem !important;
-    max-height: 2rem !important;
+    max-width: 5rem !important;
+    max-height: 1.7rem !important;
   }
 
   #ticketConfirmationBox section,
