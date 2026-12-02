@@ -2195,16 +2195,18 @@ footer a:hover, footer button:hover {
   font-weight: 800 !important;
 }
 
-/* Print only the booking confirmation document, never the surrounding website */
+/* Print only the booking confirmation on a single A4 page */
 @media print {
   @page {
-    size: A4;
-    margin: 12mm;
+    size: A4 portrait;
+    margin: 8mm;
   }
 
   html, body {
     min-height: 0 !important;
     height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
   }
 
@@ -2219,7 +2221,8 @@ footer a:hover, footer button:hover {
 
   #ticketConfirmationBox {
     position: absolute !important;
-    inset: 0 auto auto 0 !important;
+    top: 0 !important;
+    left: 0 !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
@@ -2230,8 +2233,40 @@ footer a:hover, footer button:hover {
     overflow: visible !important;
     background: #ffffff !important;
     color: #0f172a !important;
+    zoom: .76;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  #ticketConfirmationBox > div:first-child {
+    padding: 10px 16px !important;
+  }
+
+  #ticketConfirmationBox > div:nth-child(2) {
+    padding: 12px 16px !important;
+  }
+
+  #ticketConfirmationBox .py-6 {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  #ticketConfirmationBox .mt-5 {
+    margin-top: 10px !important;
+  }
+
+  #ticketConfirmationBox .pb-5 {
+    padding-bottom: 10px !important;
+  }
+
+  #ticketConfirmationBox .pt-5 {
+    padding-top: 10px !important;
+  }
+
+  #ticketConfirmationBox .gap-5 {
+    gap: 10px !important;
   }
 
   #ticketConfirmationBox button[onclick="window.print()"] {
@@ -2239,13 +2274,14 @@ footer a:hover, footer button:hover {
   }
 
   #ticketConfirmationBox img {
-    max-width: 7rem !important;
+    max-width: 6rem !important;
+    max-height: 2rem !important;
   }
 
   #ticketConfirmationBox section,
   #ticketConfirmationBox .rounded-xl,
   #ticketConfirmationBox .rounded-2xl {
-    break-inside: avoid;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
-
