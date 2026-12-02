@@ -31,7 +31,7 @@ function getStaffPermissions() {
 }
 function canAccessStaffTab(tab) {
   const p = getStaffPermissions();
-  if (p.admin) return ["excel","users","customers","tasks","bookings","staffFinance"].includes(tab);
+  if (p.admin) return ["excel","users","customers","tasks","bookings","insurance","staffFinance"].includes(tab);
   return (tab === "tasks" && p.tasks) || (tab === "bookings" && p.bookings) || (tab === "staffFinance" && p.finance);
 }
 function configureStaffWorkspace() {
@@ -63,7 +63,7 @@ function configureStaffWorkspace() {
 
 function switchAdminTab(tab) {
   if (!canAccessStaffTab(tab)) return alert("Your job title does not have access to this area.");
-  const panes = ["excel", "users", "customers", "tasks", "bookings", "staffFinance"];
+  const panes = ["excel", "users", "customers", "tasks", "bookings", "insurance", "staffFinance"];
   panes.forEach(p => {
     const cap = p.charAt(0).toUpperCase() + p.slice(1);
     document.getElementById("adminPane" + cap).classList.toggle("hidden", p !== tab);
@@ -76,6 +76,7 @@ function switchAdminTab(tab) {
   if (tab === "customers") loadAccounts();
   if (tab === "tasks") loadStaffTasks().catch(showStaffTaskError);
   if (tab === "bookings") { renderAdminBookings(); loadBookingChangeRequests(); }
+  if (tab === "insurance") loadInsuranceManager().catch(showInsuranceError);
   if (tab === "staffFinance") loadStaffFinance().catch(err => console.error("Unable to load finance summary:", err));
 }
 
@@ -1051,4 +1052,158 @@ async function updateBookingChangeRequest(requestId) {
     return;
   }
   await loadBookingChangeRequests();
+}
+
+
+// Insurance management — administrators only.
+let insurancePoliciesCache = [];
+function insuranceDateDiff(dateValue) {
+  if (!dateValue) return null;
+  const today = new Date();
+  const localToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const expiry = new Date(String(dateValue).slice(0, 10) + "T00:00:00");
+  return Math.round((expiry - localToday) / 86400000);
+}
+function insuranceStatusLabel(policy) {
+  if (policy.status !== "active") return "ARCHIVED";
+  const days = insuranceDateDiff(policy.end_date);
+  if (days < 0) return "EXPIRED";
+  if (days <= 30) return "EXPIRING SOON";
+  return "ACTIVE";
+}
+async function loadInsuranceManager() {
+  if (state.currentUser?.role !== "admin") throw new Error("Only administrators can manage company insurance policies.");
+  const client = window.ktaSupabase;
+  const list = document.getElementById("insurancePoliciesList");
+  if (!client || !list) return;
+  list.innerHTML = '<p class="text-xs text-slate-400">Loading insurance policies...</p>';
+  const [policiesResult, settingsResult, authResult] = await Promise.all([
+    client.from("insurance_policies").select("*").order("end_date", { ascending: true }),
+    client.from("insurance_settings").select("*").eq("id", 1).maybeSingle(),
+    client.auth.getUser()
+  ]);
+  if (policiesResult.error) throw policiesResult.error;
+  if (settingsResult.error) throw settingsResult.error;
+  insurancePoliciesCache = policiesResult.data || [];
+  const settings = settingsResult.data;
+  const emailInput = document.getElementById("insuranceNotificationEmail");
+  if (emailInput && !emailInput.value) emailInput.value = settings?.notification_email || authResult.data?.user?.email || "";
+  const reminderInput = document.getElementById("insuranceReminderDays");
+  if (reminderInput && !reminderInput.dataset.loaded) {
+    reminderInput.value = (settings?.reminder_days || [30,15,7,1,0]).join(", ");
+    reminderInput.dataset.loaded = "true";
+  }
+  renderInsurancePolicies();
+}
+function renderInsurancePolicies() {
+  const list = document.getElementById("insurancePoliciesList");
+  if (!list) return;
+  const active = insurancePoliciesCache.filter(p => p.status === "active");
+  const expiring = active.filter(p => {
+    const days = insuranceDateDiff(p.end_date);
+    return days !== null && days >= 0 && days <= 30;
+  });
+  const expired = active.filter(p => insuranceDateDiff(p.end_date) < 0);
+  const stats = document.getElementById("insuranceStats");
+  if (stats) stats.innerHTML = [
+    ["Active policies", active.length, "text-emerald-300"],
+    ["Expiring in 30 days", expiring.length, "text-amber-300"],
+    ["Expired policies", expired.length, "text-rose-300"]
+  ].map(([label,value,color]) => '<div class="rounded-xl border border-white/10 bg-slate-800/70 p-4"><div class="text-xs text-slate-400">' + label + '</div><div class="mt-1 text-2xl font-extrabold ' + color + '">' + value + '</div></div>').join("");
+  if (!insurancePoliciesCache.length) {
+    list.innerHTML = '<div class="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">No insurance policies have been added yet. Use the form above to add your first policy.</div>';
+    return;
+  }
+  list.innerHTML = '<div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-xs"><thead class="text-slate-400 border-b border-white/10"><tr><th class="py-3 pr-3">Policy / insured item</th><th class="px-3 py-3">Type</th><th class="px-3 py-3">Insurer</th><th class="px-3 py-3">Expiry</th><th class="px-3 py-3">Premium</th><th class="px-3 py-3">Status</th><th class="py-3 pl-3 text-right">Actions</th></tr></thead><tbody class="divide-y divide-white/5">' +
+    insurancePoliciesCache.map(p => {
+      const status = insuranceStatusLabel(p);
+      const statusClass = status === "EXPIRED" ? "bg-rose-500/15 text-rose-300" : status === "EXPIRING SOON" ? "bg-amber-500/15 text-amber-200" : status === "ARCHIVED" ? "bg-slate-500/15 text-slate-300" : "bg-emerald-500/15 text-emerald-300";
+      const currency = p.currency || "USD";
+      return '<tr><td class="py-3 pr-3"><div class="font-bold text-white">' + escapeHTML(p.policy_name) + '</div><div class="mt-1 text-slate-400">' + escapeHTML(p.policy_number || "No policy number") + ' · ' + escapeHTML(p.insured_item || "—") + '</div></td>' +
+      '<td class="px-3 py-3 text-slate-300">' + (p.insurance_type === "vehicle" ? "Vehicle" : "Office") + '</td>' +
+      '<td class="px-3 py-3 text-slate-300">' + escapeHTML(p.insurer_name) + '</td>' +
+      '<td class="px-3 py-3 whitespace-nowrap text-white font-semibold">' + escapeHTML(formatKtaDate(p.end_date)) + '<div class="text-slate-400 font-normal mt-1">' + (insuranceDateDiff(p.end_date) < 0 ? Math.abs(insuranceDateDiff(p.end_date)) + ' days overdue' : insuranceDateDiff(p.end_date) + ' days left') + '</div></td>' +
+      '<td class="px-3 py-3 text-slate-200 whitespace-nowrap">' + escapeHTML(currency) + ' ' + Number(p.premium_amount || 0).toFixed(2) + '</td>' +
+      '<td class="px-3 py-3"><span class="rounded-full px-2 py-1 text-[10px] font-extrabold ' + statusClass + '">' + status + '</span></td>' +
+      '<td class="py-3 pl-3 text-right whitespace-nowrap"><button type="button" onclick="editInsurancePolicy(\'' + p.id + '\')" class="rounded-lg bg-sky-500/15 px-2.5 py-1.5 font-bold text-sky-200">Edit</button> ' +
+      '<button type="button" onclick="archiveInsurancePolicy(\'' + p.id + '\')" class="rounded-lg bg-rose-500/15 px-2.5 py-1.5 font-bold text-rose-200">' + (p.status === "active" ? "Archive" : "Restore") + '</button></td></tr>';
+    }).join("") + '</tbody></table></div>';
+}
+function resetInsuranceForm() {
+  const form = document.getElementById("insurancePolicyForm");
+  if (!form) return;
+  form.reset();
+  form.elements.namedItem("id").value = "";
+  document.getElementById("insuranceFormTitle").textContent = "Add insurance policy";
+  document.getElementById("insuranceSaveButton").textContent = "Save policy";
+}
+function editInsurancePolicy(id) {
+  const p = insurancePoliciesCache.find(item => item.id === id);
+  if (!p) return;
+  const form = document.getElementById("insurancePolicyForm");
+  ["id","insurance_type","policy_name","insurer_name","policy_number","insured_item","start_date","end_date","premium_amount","currency","contact_name","contact_email","contact_phone","notes"].forEach(key => {
+    if (form.elements.namedItem(key)) form.elements.namedItem(key).value = p[key] ?? "";
+  });
+  document.getElementById("insuranceFormTitle").textContent = "Edit insurance policy";
+  document.getElementById("insuranceSaveButton").textContent = "Update policy";
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function saveInsurancePolicy(event) {
+  event.preventDefault();
+  if (state.currentUser?.role !== "admin") return alert("Only administrators can manage insurance policies.");
+  const form = event.currentTarget;
+  const data = Object.fromEntries(new FormData(form).entries());
+  if (!data.policy_name || !data.insurer_name || !data.start_date || !data.end_date) return alert("Complete the policy name, insurer and policy dates.");
+  if (data.end_date < data.start_date) return alert("The policy end date cannot be earlier than its start date.");
+  const payload = {
+    insurance_type: data.insurance_type, policy_name: data.policy_name.trim(), insurer_name: data.insurer_name.trim(),
+    policy_number: data.policy_number.trim() || null, insured_item: data.insured_item.trim() || null,
+    start_date: data.start_date, end_date: data.end_date, premium_amount: Number(data.premium_amount || 0),
+    currency: data.currency || "USD", contact_name: data.contact_name.trim() || null,
+    contact_email: data.contact_email.trim() || null, contact_phone: data.contact_phone.trim() || null,
+    notes: data.notes.trim() || null, updated_at: new Date().toISOString()
+  };
+  const button = document.getElementById("insuranceSaveButton");
+  button.disabled = true; button.textContent = "Saving...";
+  try {
+    const query = data.id
+      ? window.ktaSupabase.from("insurance_policies").update(payload).eq("id", data.id)
+      : window.ktaSupabase.from("insurance_policies").insert(payload);
+    const { error } = await query;
+    if (error) throw error;
+    resetInsuranceForm();
+    await loadInsuranceManager();
+    logSecurityEvent((data.id ? "Updated" : "Created") + " company insurance policy: " + payload.policy_name);
+  } catch (error) {
+    alert("Could not save insurance policy: " + (error.message || "Unknown error"));
+  } finally {
+    button.disabled = false;
+    button.textContent = document.getElementById("insurancePolicyForm")?.elements.namedItem("id")?.value ? "Update policy" : "Save policy";
+  }
+}
+async function archiveInsurancePolicy(id) {
+  if (state.currentUser?.role !== "admin") return alert("Only administrators can manage insurance policies.");
+  const p = insurancePoliciesCache.find(item => item.id === id);
+  if (!p) return;
+  const nextStatus = p.status === "active" ? "archived" : "active";
+  if (!confirm((nextStatus === "archived" ? "Archive" : "Restore") + " policy "' + p.policy_name + '"?')) return;
+  const { error } = await window.ktaSupabase.from("insurance_policies").update({ status: nextStatus, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) return alert("Could not update policy: " + error.message);
+  await loadInsuranceManager();
+}
+async function saveInsuranceSettings(event) {
+  event.preventDefault();
+  if (state.currentUser?.role !== "admin") return alert("Only administrators can change reminder settings.");
+  const email = document.getElementById("insuranceNotificationEmail").value.trim();
+  const daysText = document.getElementById("insuranceReminderDays").value.trim();
+  const days = [...new Set(daysText.split(",").map(v => Number(v.trim())))];
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return alert("Enter a valid reminder email address.");
+  if (!days.length || days.some(v => !Number.isInteger(v) || v < 0 || v > 365)) return alert("Reminder days must be whole numbers between 0 and 365, separated by commas.");
+  const { error } = await window.ktaSupabase.from("insurance_settings").upsert({ id: 1, notification_email: email, reminder_days: days, updated_at: new Date().toISOString() });
+  if (error) return alert("Could not save reminder settings: " + error.message);
+  alert("Insurance reminder settings saved.");
+}
+function showInsuranceError(error) {
+  const list = document.getElementById("insurancePoliciesList");
+  if (list) list.innerHTML = '<p class="rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-xs text-rose-200">' + escapeHTML(error?.message || "Unable to load insurance policies.") + '</p>';
 }
