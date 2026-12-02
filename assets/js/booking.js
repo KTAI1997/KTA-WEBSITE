@@ -1138,31 +1138,35 @@ function printBookingConfirmation() {
   frame.setAttribute("aria-hidden", "true");
   frame.style.position = "fixed";
   frame.style.width = "1200px";
-  frame.style.height = "900px";
+  frame.style.height = "1000px";
   frame.style.left = "-20000px";
   frame.style.top = "0";
   frame.style.border = "0";
-  frame.style.opacity = "0";
   document.body.appendChild(frame);
 
   const doc = frame.contentDocument;
   const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
     .map(link => '<link rel="stylesheet" href="' + escapeHTML(link.href) + '">')
     .join("");
-
+  // Tailwind CDN injects its generated CSS into style elements rather than
+  // a stylesheet link. Copy those generated rules into the isolated print document.
+  const generatedStyles = Array.from(document.querySelectorAll("style"))
+    .map(style => style.outerHTML)
+    .join("");
   const confirmationHTML = confirmation.outerHTML.replace(
     'onclick="printBookingConfirmation()"',
     'style="display:none"'
   );
 
-  frame.onload = () => {
+  let printed = false;
+  const startPrint = () => {
+    if (printed) return;
+    printed = true;
     frame.contentWindow.addEventListener("afterprint", () => {
-      setTimeout(() => frame.remove(), 300);
+      setTimeout(() => frame.remove(), 500);
     }, { once: true });
-    setTimeout(() => {
-      frame.contentWindow.focus();
-      frame.contentWindow.print();
-    }, 500);
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
   };
 
   doc.open();
@@ -1170,54 +1174,49 @@ function printBookingConfirmation() {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=1200, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="${escapeHTML(window.location.href)}">
 ${stylesheetLinks}
+<script src="https://cdn.tailwindcss.com"></script>
+${generatedStyles}
 <style>
   @page { size: A4 landscape; margin: 8mm; }
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 1200px !important;
-    min-height: 0 !important;
-    height: auto !important;
-    background: #fff !important;
-    overflow: hidden !important;
-  }
-  body { font-family: Arial, sans-serif; }
+  html, body { margin:0!important; padding:0!important; width:100%!important; min-height:0!important; height:auto!important; background:#fff!important; }
+  body { font-family:'Plus Jakarta Sans',Arial,sans-serif; }
   #ticketConfirmationBox {
-    display: block !important;
-    position: static !important;
-    width: 1200px !important;
-    max-width: none !important;
-    max-height: 194mm !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-    box-shadow: none !important;
-    zoom: .88;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+    display:block!important; position:static!important; width:100%!important;
+    max-width:none!important; max-height:185mm!important; margin:0!important;
+    overflow:hidden!important; box-shadow:none!important; zoom:.86;
+    break-inside:avoid!important; page-break-inside:avoid!important;
+    -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important;
   }
-  #ticketConfirmationBox > div:first-child { padding: 16px 28px !important; }
-  #ticketConfirmationBox > div:nth-child(2) { padding: 18px 28px !important; }
-  #ticketConfirmationBox .py-6 { padding-top: 14px !important; padding-bottom: 14px !important; }
-  #ticketConfirmationBox .mt-5 { margin-top: 12px !important; }
-  #ticketConfirmationBox .pb-5,
-  #ticketConfirmationBox .pt-5 { padding-top: 10px !important; padding-bottom: 10px !important; }
-  #ticketConfirmationBox .gap-5 { gap: 14px !important; }
-  #ticketConfirmationBox .p-4 { padding: 12px !important; }
-  #ticketConfirmationBox img { max-width: 7rem !important; max-height: 2.4rem !important; }
-  #ticketConfirmationBox section,
-  #ticketConfirmationBox .rounded-xl,
-  #ticketConfirmationBox .rounded-2xl {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
+  #ticketConfirmationBox > div:first-child { padding:16px 28px!important; }
+  #ticketConfirmationBox > div:nth-child(2) { padding:18px 28px!important; }
+  #ticketConfirmationBox .py-6 { padding-top:14px!important; padding-bottom:14px!important; }
+  #ticketConfirmationBox .mt-5 { margin-top:12px!important; }
+  #ticketConfirmationBox .pb-5, #ticketConfirmationBox .pt-5 { padding-top:10px!important; padding-bottom:10px!important; }
+  #ticketConfirmationBox .gap-5 { gap:14px!important; }
+  #ticketConfirmationBox .p-4 { padding:12px!important; }
+  #ticketConfirmationBox img { max-width:7rem!important; max-height:2.4rem!important; }
+  #ticketConfirmationBox section, #ticketConfirmationBox .rounded-xl, #ticketConfirmationBox .rounded-2xl {
+    break-inside:avoid!important; page-break-inside:avoid!important;
   }
 </style>
 </head>
-<body>${confirmationHTML}</body>
+<body>${confirmationHTML}
+<script>
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      if (window.__ktaPrintReady) return;
+      window.__ktaPrintReady = true;
+      window.focus();
+      window.print();
+    }, 900);
+  });
+</script>
+</body>
 </html>`);
   doc.close();
+  // Fallback for browsers where iframe load fires before the written document settles.
+  frame.onload = () => setTimeout(startPrint, 1200);
 }
