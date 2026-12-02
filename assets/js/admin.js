@@ -50,7 +50,7 @@ function configureStaffWorkspace() {
   if (kpis) kpis.classList.toggle("hidden", !p.admin);
   const visibility = {
     adminTabExcel: p.admin, adminTabUsers: p.admin, adminTabCustomers: p.admin, adminTabTasks: true,
-    adminTabBookings: p.admin || p.bookings, adminTabStaffFinance: p.finance
+    adminTabBookings: p.admin || p.bookings, adminTabInsurance: p.admin, adminTabStaffFinance: p.finance
   };
   Object.entries(visibility).forEach(([id,show]) => document.getElementById(id)?.classList.toggle("hidden", !show));
   if (!p.admin) {
@@ -1186,7 +1186,7 @@ async function archiveInsurancePolicy(id) {
   const p = insurancePoliciesCache.find(item => item.id === id);
   if (!p) return;
   const nextStatus = p.status === "active" ? "archived" : "active";
-  if (!confirm((nextStatus === "archived" ? "Archive" : "Restore") + " policy "' + p.policy_name + '"?')) return;
+  if (!confirm((nextStatus === "archived" ? "Archive" : "Restore") + ' policy "' + p.policy_name + '"?')) return;
   const { error } = await window.ktaSupabase.from("insurance_policies").update({ status: nextStatus, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return alert("Could not update policy: " + error.message);
   await loadInsuranceManager();
