@@ -1014,21 +1014,25 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
         </div>
 
         <div class="py-6">
-          <div class="grid grid-cols-1 items-center gap-5 sm:grid-cols-[1fr_auto_1fr]">
-            <div>
-              <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">From</p>
-              <p class="mt-1 text-3xl font-black tracking-tight text-slate-950">${escapeHTML(flight.from || "—")}</p>
-              <p class="mt-1 text-sm font-bold text-slate-700">${escapeHTML(flight.depTime || "Time pending")}</p>
+          <div class="flight-route flight-route--confirmation" aria-label="Confirmed flight route">
+            <div class="flight-route__point">
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">From</span>
+              <span class="flight-route__airport flight-route__airport--large">${escapeHTML(flight.from || "—")}</span>
+              <span class="flight-route__time">${escapeHTML(flight.depTime || "Time pending")}</span>
             </div>
-            <div class="flex items-center gap-2 text-blue-600 sm:flex-col">
-              <span class="h-px flex-1 bg-blue-200 sm:h-8 sm:w-px"></span>
-              <span class="text-2xl" aria-hidden="true">✈</span>
-              <span class="h-px flex-1 bg-blue-200 sm:h-8 sm:w-px"></span>
+            <div class="flight-route__track">
+              <span class="flight-route__duration">${escapeHTML(flight.duration || "Flight route")}</span>
+              <span class="flight-route__line" aria-hidden="true"></span>
+              <span class="flight-route__plane" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+                  <path d="M21.5 3.5a1 1 0 0 0-1.1-.2L2.8 10.8a1 1 0 0 0 .1 1.9l7.1 2.1 2.1 7.1a1 1 0 0 0 1.9.1l7.5-17.6a1 1 0 0 0 0-.9ZM12.8 18.5l-1.3-4.4 5.2-5.2-1.4-1.4-5.2 5.2-4.4-1.3 12.8-5.5-5.7 12.6Z"/>
+                </svg>
+              </span>
             </div>
-            <div class="sm:text-right">
-              <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">To</p>
-              <p class="mt-1 text-3xl font-black tracking-tight text-slate-950">${escapeHTML(flight.to || "—")}</p>
-              <p class="mt-1 text-sm font-bold text-slate-700">${escapeHTML(flight.arrTime || "Time pending")}</p>
+            <div class="flight-route__point flight-route__point--arrival">
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">To</span>
+              <span class="flight-route__airport flight-route__airport--large">${escapeHTML(flight.to || "—")}</span>
+              <span class="flight-route__time">${escapeHTML(flight.arrTime || "Time pending")}</span>
             </div>
           </div>
           <div class="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-4">
