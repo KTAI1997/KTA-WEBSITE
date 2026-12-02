@@ -2436,3 +2436,18 @@ footer a:hover, footer button:hover {
     font-size: .9rem;
   }
 }
+
+
+/* High-contrast notice on the booking confirmation */
+.booking-ticket-warning {
+  color: #713f12 !important;
+  background: #fff4c2 !important;
+  border: 1.5px solid #d69e16 !important;
+  box-shadow: 0 2px 8px rgba(120, 74, 0, .08);
+  opacity: 1 !important;
+}
+.booking-ticket-warning strong,
+.booking-ticket-warning span {
+  color: #713f12 !important;
+  opacity: 1 !important;
+}
