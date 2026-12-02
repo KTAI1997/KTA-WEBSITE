@@ -1041,7 +1041,7 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
 
         <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
           <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Booking total</p><p class="mt-1 text-xl font-black text-slate-900">${formatMoney(total)}</p></div>
-          <button type="button" onclick="window.print()" class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800">Print / Save PDF</button>
+          <button type="button" onclick="printBookingConfirmation()" class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800">Print / Save PDF</button>
         </div>
         ${ticketNumber ? "" : `<p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">K.T.A has confirmed this booking, but an airline e-ticket number has not been recorded yet. Please contact our team for ticket issuance details.</p>`}
         <p class="mt-4 text-[10px] leading-5 text-slate-500">Please verify that passenger names match the travel documents exactly. This confirmation does not include a seat assignment or boarding barcode.</p>
@@ -1124,3 +1124,35 @@ window.addEventListener("message", (e) => {
     showPaymentMessage("Payment was not completed. You have not been charged. You can try again.", "error");
   }
 });
+
+
+// Print only the booking confirmation, temporarily moving it out of the page layout.
+function printBookingConfirmation() {
+  const confirmation = document.getElementById("ticketConfirmationBox");
+  if (!confirmation) {
+    window.print();
+    return;
+  }
+
+  const originalParent = confirmation.parentNode;
+  const originalNextSibling = confirmation.nextSibling;
+  const originalStyle = confirmation.getAttribute("style");
+  const restore = () => {
+    if (originalParent) {
+      if (originalNextSibling && originalNextSibling.parentNode === originalParent) {
+        originalParent.insertBefore(confirmation, originalNextSibling);
+      } else {
+        originalParent.appendChild(confirmation);
+      }
+    }
+    if (originalStyle === null) confirmation.removeAttribute("style");
+    else confirmation.setAttribute("style", originalStyle);
+    document.body.classList.remove("kta-print-confirmation-only");
+  };
+
+  document.body.appendChild(confirmation);
+  document.body.classList.add("kta-print-confirmation-only");
+  confirmation.style.display = "block";
+  window.addEventListener("afterprint", restore, { once: true });
+  window.print();
+}
