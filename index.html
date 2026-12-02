@@ -633,6 +633,27 @@
             </section>
             <div id="passengerFormsContainer" class="space-y-4"></div>
 
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">Choose your seats</p>
+                  <h3 class="mt-1 text-lg font-extrabold text-slate-900">Select seats for your passengers</h3>
+                  <p class="mt-1 text-xs leading-5 text-slate-500">Standard 3-3 economy layout. Select a passenger, then choose an available seat. Infants travelling on a lap do not require a seat.</p>
+                </div>
+                <span id="selectedSeatCount" class="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-blue-700">0 seats selected</span>
+              </div>
+              <div class="mt-4 flex flex-wrap items-center gap-4 text-[10px] font-semibold text-slate-600">
+                <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded border border-slate-300 bg-white"></i> Available</span>
+                <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-blue-700"></i> Your selection</span>
+                <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-slate-300"></i> Occupied</span>
+              </div>
+              <div class="mt-4 rounded-xl bg-slate-50 p-3 sm:p-4">
+                <label for="seatPassengerSelect" class="mb-2 block text-xs font-bold text-slate-700">Passenger</label>
+                <select id="seatPassengerSelect" onchange="renderSeatMap()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold"></select>
+                <div id="seatMapContainer" class="mt-5"></div>
+              </div>
+            </section>
+
             <!-- Optional Vista Mare Room Add-on Box (Automatically emphasized for LCA flights) -->
             <div id="step2VistaAddonBox" class="bg-teal-50/70 rounded-2xl p-5 border border-teal-200">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
