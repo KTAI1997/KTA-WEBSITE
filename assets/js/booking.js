@@ -288,14 +288,28 @@ function renderFlightResults() {
             <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">${escapeHTML(formatFlightDate(selectedDate))}</span>
             ${isLCA ? `<span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-extrabold">Vista Mare Eligible</span>` : ""}
           </div>
-          <div class="flex items-center gap-3 mt-1">
-            <span class="text-lg font-extrabold text-slate-900">${escapeHTML(f.depTime)} <small class="text-xs font-semibold text-slate-500">${escapeHTML(f.from)}</small></span>
-            <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
-              ${escapeHTML(f.duration)} • ${f.stops === 0 ? "Direct" : escapeHTML(f.stops) + " Stop"}
-            </span>
-            <span class="text-lg font-extrabold text-slate-900">${escapeHTML(f.arrTime)} <small class="text-xs font-semibold text-slate-500">${escapeHTML(f.to)}</small></span>
+          <div class="flight-route mt-3" aria-label="Flight route">
+            <div class="flight-route__point">
+              <span class="flight-route__time">${escapeHTML(f.depTime)}</span>
+              <span class="flight-route__airport">${escapeHTML(f.from)}</span>
+            </div>
+            <div class="flight-route__track">
+              <span class="flight-route__duration">${escapeHTML(f.duration)}</span>
+              <span class="flight-route__line" aria-hidden="true"></span>
+              <span class="flight-route__plane" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+                  <path d="M21.5 3.5a1 1 0 0 0-1.1-.2L2.8 10.8a1 1 0 0 0 .1 1.9l7.1 2.1 2.1 7.1a1 1 0 0 0 1.9.1l7.5-17.6a1 1 0 0 0 0-.9ZM12.8 18.5l-1.3-4.4 5.2-5.2-1.4-1.4-5.2 5.2-4.4-1.3 12.8-5.5-5.7 12.6Z"/>
+                </svg>
+              </span>
+            </div>
+            <div class="flight-route__point flight-route__point--arrival">
+              <span class="flight-route__time">${escapeHTML(f.arrTime)}</span>
+              <span class="flight-route__airport">${escapeHTML(f.to)}</span>
+            </div>
           </div>
-        </div>
+          <div class="mt-2 text-[11px] font-semibold text-slate-500">
+            ${f.stops === 0 ? "Direct flight" : escapeHTML(f.stops) + " Stop"}
+          </div>        </div>
 
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700">${escapeHTML(f.cabin)}</span>
