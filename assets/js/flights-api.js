@@ -55,7 +55,7 @@ async function loadFlightInventoryForDate(serviceDate) {
   }
   const { data, error } = await client
     .from("flight_instances")
-    .select("id, flight_id, service_date, seats_total, seats_available")
+    .select("id, flight_id, service_date, seats_total, seats_available, cabin_capacity")
     .eq("service_date", serviceDate)
     .eq("is_active", true);
   if (error) throw new Error(error.message);
