@@ -2195,3 +2195,57 @@ footer a:hover, footer button:hover {
   font-weight: 800 !important;
 }
 
+/* Print only the booking confirmation document, never the surrounding website */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html, body {
+    min-height: 0 !important;
+    height: auto !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #ticketConfirmationBox,
+  #ticketConfirmationBox * {
+    visibility: visible !important;
+  }
+
+  #ticketConfirmationBox {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #ticketConfirmationBox button[onclick="window.print()"] {
+    display: none !important;
+  }
+
+  #ticketConfirmationBox img {
+    max-width: 7rem !important;
+  }
+
+  #ticketConfirmationBox section,
+  #ticketConfirmationBox .rounded-xl,
+  #ticketConfirmationBox .rounded-2xl {
+    break-inside: avoid;
+  }
+}
+
