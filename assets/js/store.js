@@ -15,6 +15,8 @@ let state = {
   selectedFlight: null,
   selectedSeats: [],
   occupiedSeats: [],
+  reservedSeatCount: 0,
+  selectableSeatNumbers: [],
   selectedVistaMare: null, // { unitId, nights, transfer }
   passengers: [],
   contact: { email: "", phone: "" },
