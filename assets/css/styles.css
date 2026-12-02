@@ -2392,3 +2392,47 @@ footer a:hover, footer button:hover {
 @media (prefers-reduced-motion: reduce) {
   .flight-route__plane { animation: none; }
 }
+
+
+/* Booking confirmation route — full-width animated aircraft path */
+.flight-route--confirmation {
+  width: 100%;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 1.5fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding: .25rem 0;
+}
+.flight-route--confirmation .flight-route__point {
+  min-width: 0;
+}
+.flight-route--confirmation .flight-route__airport--large {
+  color: #082b4c;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+.flight-route--confirmation .flight-route__time {
+  margin-top: .25rem;
+  font-size: 1rem;
+}
+.flight-route--confirmation .flight-route__track {
+  min-width: 0;
+  height: 3.2rem;
+  margin-top: .2rem;
+}
+.flight-route--confirmation .flight-route__duration {
+  top: -.15rem;
+}
+@media (max-width: 520px) {
+  .flight-route--confirmation {
+    grid-template-columns: minmax(0, .85fr) minmax(4.5rem, 1fr) minmax(0, .85fr);
+    gap: .45rem;
+  }
+  .flight-route--confirmation .flight-route__airport--large {
+    font-size: 1.25rem;
+  }
+  .flight-route--confirmation .flight-route__time {
+    font-size: .9rem;
+  }
+}
