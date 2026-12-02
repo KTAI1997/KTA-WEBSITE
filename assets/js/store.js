@@ -13,6 +13,8 @@ let state = {
   lockoutUntil: 0,
   pax: { adults: 1, kids: 0, infants: 0 },
   selectedFlight: null,
+  selectedSeats: [],
+  occupiedSeats: [],
   selectedVistaMare: null, // { unitId, nights, transfer }
   passengers: [],
   contact: { email: "", phone: "" },
