@@ -411,7 +411,8 @@ function selectFlightForBooking(flightId, keepVistaSelection = false) {
     departureDate: selectedDate,
     inventoryInstanceId: inventory.id,
     seatsAvailable: Number(inventory.seats_available),
-    seatsTotal: Number(inventory.seats_total || inventory.seats_available)
+    seatsTotal: 180,
+    seatsAvailable: Number(inventory.seats_available || 0)
   };
   state.selectedSeats = [];
   state.occupiedSeats = [];
@@ -461,9 +462,11 @@ async function loadAndRenderSeatMap() {
     return;
   }
   const cutoff = Date.now() - 20 * 60 * 1000;
-  state.occupiedSeats = (data || []).filter(x =>
+  const activeAssignments = (data || []).filter(x =>
     x.status === "sold" || new Date(x.created_at).getTime() > cutoff
-  ).map(x => x.seat_number);
+  );
+  state.occupiedSeats = activeAssignments.map(x => x.seat_number);
+  state.reservedSeatCount = activeAssignments.filter(x => x.status === "reserved").length;
   renderSeatMap();
 }
 
@@ -472,10 +475,14 @@ function renderSeatMap() {
   const count = document.getElementById("selectedSeatCount");
   if (!map || !state.selectedFlight) return;
 
-  const capacity = Math.max(6, Number(state.selectedFlight.seatsTotal || 180));
-  const rows = Math.max(1, Math.ceil(capacity / 6));
+  const capacity = 180;
+  const rows = 30;
   const selected = new Map((state.selectedSeats || []).map(x => [x.seatNumber, x.passengerIndex]));
   const currentPassenger = Number(document.getElementById("seatPassengerSelect")?.value || 0);
+  const reservedCount = Number(state.reservedSeatCount || 0);
+  const availableLimit = Math.max(0, Number(state.selectedFlight.seatsAvailable || 0) - reservedCount);
+  let availableSlotsUsed = 0;
+  const selectableSeats = new Set();
   const rowHtml = [];
 
   for (let row = 1; row <= rows; row++) {
@@ -487,15 +494,20 @@ function renderSeatMap() {
       const passengerIndex = selected.get(seat);
       const isMine = passengerIndex !== undefined;
       const occupied = state.occupiedSeats.includes(seat) && !isMine;
+      const available = !occupied && (isMine || availableSlotsUsed < availableLimit);
+      if (available) {
+        selectableSeats.add(seat);
+        availableSlotsUsed++;
+      }
       const active = isMine && passengerIndex === currentPassenger;
-      const cls = occupied
+      const cls = occupied || !available
         ? "bg-slate-300 text-slate-500 border-slate-300 cursor-not-allowed"
         : active
           ? "bg-blue-700 text-white border-blue-800 ring-2 ring-blue-300 shadow-md"
           : isMine
             ? "bg-sky-100 text-blue-800 border-sky-400"
             : "bg-white text-slate-700 border-slate-300 hover:bg-blue-50 hover:border-blue-500 hover:shadow-sm";
-      return `<button type="button" ${occupied ? "disabled" : ""} onclick="assignSeatToPassenger('${seat}')" class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl border-2 text-xs font-extrabold transition ${cls}" aria-label="Seat ${seat}" title="Seat ${seat}">${seat}</button>`;
+      return `<button type="button" ${(!available || occupied) ? "disabled" : ""} onclick="assignSeatToPassenger('${seat}')" class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl border-2 text-xs font-extrabold transition ${cls}" aria-label="Seat ${seat}" title="Seat ${seat}">${seat}</button>`;
     });
 
     rowHtml.push(`
@@ -527,6 +539,7 @@ function renderSeatMap() {
       </div>
     </div>`;
 
+  state.selectableSeatNumbers = Array.from(selectableSeats);
   const eligible = getSeatEligiblePassengers();
   const complete = eligible.filter(p => state.selectedSeats.some(x => x.passengerIndex === p.index)).length;
   if (count) count.textContent = `${complete} / ${eligible.length} seats selected`;
@@ -534,6 +547,7 @@ function renderSeatMap() {
 
 function assignSeatToPassenger(seatNumber) {
   const passengerIndex = Number(document.getElementById("seatPassengerSelect")?.value || 0);
+  if (!state.selectableSeatNumbers?.includes(seatNumber) && !state.selectedSeats.some(x => x.seatNumber === seatNumber)) return;
   if (state.occupiedSeats.includes(seatNumber) && !state.selectedSeats.some(x => x.seatNumber === seatNumber)) return;
   state.selectedSeats = state.selectedSeats.filter(x =>
     x.passengerIndex !== passengerIndex && x.seatNumber !== seatNumber
