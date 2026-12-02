@@ -1126,7 +1126,7 @@ window.addEventListener("message", (e) => {
 });
 
 
-// Print only the booking confirmation, temporarily moving it out of the page layout.
+// Print the confirmation in an isolated document so the website cannot add blank pages.
 function printBookingConfirmation() {
   const confirmation = document.getElementById("ticketConfirmationBox");
   if (!confirmation) {
@@ -1134,25 +1134,65 @@ function printBookingConfirmation() {
     return;
   }
 
-  const originalParent = confirmation.parentNode;
-  const originalNextSibling = confirmation.nextSibling;
-  const originalStyle = confirmation.getAttribute("style");
-  const restore = () => {
-    if (originalParent) {
-      if (originalNextSibling && originalNextSibling.parentNode === originalParent) {
-        originalParent.insertBefore(confirmation, originalNextSibling);
-      } else {
-        originalParent.appendChild(confirmation);
-      }
-    }
-    if (originalStyle === null) confirmation.removeAttribute("style");
-    else confirmation.setAttribute("style", originalStyle);
-    document.body.classList.remove("kta-print-confirmation-only");
-  };
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.position = "fixed";
+  frame.style.width = "1px";
+  frame.style.height = "1px";
+  frame.style.right = "0";
+  frame.style.bottom = "0";
+  frame.style.border = "0";
+  frame.style.opacity = "0";
+  document.body.appendChild(frame);
 
-  document.body.appendChild(confirmation);
-  document.body.classList.add("kta-print-confirmation-only");
-  confirmation.style.display = "block";
-  window.addEventListener("afterprint", restore, { once: true });
-  window.print();
+  const doc = frame.contentDocument;
+  const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    .map(link => '<link rel="stylesheet" href="' + escapeHTML(link.href) + '">')
+    .join("");
+
+  const confirmationHTML = confirmation.outerHTML.replace(
+    'onclick="printBookingConfirmation()"',
+    'style="display:none"'
+  );
+
+  doc.open();
+  doc.write(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="${escapeHTML(window.location.href)}">
+${stylesheetLinks}
+<style>
+  @page { size: A4 portrait; margin: 7mm; }
+  html, body { margin:0!important; padding:0!important; width:100%!important; min-height:0!important; height:auto!important; background:#fff!important; overflow:hidden!important; }
+  body { font-family:Arial,sans-serif; }
+  #ticketConfirmationBox { display:block!important; position:static!important; width:100%!important; max-width:none!important; max-height:283mm!important; margin:0!important; padding:0!important; overflow:hidden!important; border:0!important; border-radius:0!important; box-shadow:none!important; background:#fff!important; color:#0f172a!important; zoom:.72; break-inside:avoid!important; page-break-inside:avoid!important; -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
+  #ticketConfirmationBox::before { display:none!important; }
+  #ticketConfirmationBox > div:first-child { padding:8px 14px!important; }
+  #ticketConfirmationBox > div:nth-child(2) { padding:10px 14px!important; }
+  #ticketConfirmationBox .py-6 { padding-top:7px!important; padding-bottom:7px!important; }
+  #ticketConfirmationBox .mt-5 { margin-top:7px!important; }
+  #ticketConfirmationBox .pb-5, #ticketConfirmationBox .pt-5 { padding-top:7px!important; padding-bottom:7px!important; }
+  #ticketConfirmationBox .gap-5 { gap:7px!important; }
+  #ticketConfirmationBox .p-4 { padding:9px!important; }
+  #ticketConfirmationBox .py-3 { padding-top:5px!important; padding-bottom:5px!important; }
+  #ticketConfirmationBox img { max-width:5rem!important; max-height:1.7rem!important; }
+  #ticketConfirmationBox section, #ticketConfirmationBox .rounded-xl, #ticketConfirmationBox .rounded-2xl { break-inside:avoid!important; page-break-inside:avoid!important; }
+</style>
+</head>
+<body>${confirmationHTML}</body>
+</html>`);
+  doc.close();
+
+  const cleanup = () => {
+    setTimeout(() => frame.remove(), 300);
+  };
+  frame.onload = () => {
+    frame.contentWindow.addEventListener("afterprint", cleanup, { once: true });
+    setTimeout(() => {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    }, 300);
+  };
 }
