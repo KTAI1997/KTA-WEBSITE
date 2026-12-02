@@ -973,7 +973,7 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
   }
 
   box.innerHTML = `
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+    <section id="ticketConfirmationBox" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
       <div class="bg-gradient-to-r from-slate-950 via-blue-950 to-sky-800 px-5 py-5 text-white sm:px-7">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3">
