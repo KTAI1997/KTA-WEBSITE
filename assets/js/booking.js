@@ -951,6 +951,18 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
   const config = statusConfig[status] || statusConfig.pending;
   const confirmed = status === "confirmed";
   const tone = config.tone;
+  const passengerCounts = found.passengers.reduce((counts, passenger) => {
+    const type = String(passenger.type || "").toLowerCase();
+    if (type.includes("infant") || type.includes("baby")) counts.infants += 1;
+    else if (type.includes("child") || type.includes("kid")) counts.children += 1;
+    else counts.adults += 1;
+    return counts;
+  }, { adults: 0, children: 0, infants: 0 });
+  const passengerCountSummary = [
+    passengerCounts.adults ? `${passengerCounts.adults} Adult${passengerCounts.adults === 1 ? "" : "s"}` : "",
+    passengerCounts.children ? `${passengerCounts.children} Child${passengerCounts.children === 1 ? "" : "ren"}` : "",
+    passengerCounts.infants ? `${passengerCounts.infants} Infant${passengerCounts.infants === 1 ? "" : "s"}` : ""
+  ].filter(Boolean);
   const passengerNames = found.passengers
     .map(p => `${escapeHTML(String(p.firstName || "").toUpperCase())} ${escapeHTML(String(p.lastName || "").toUpperCase())}`.trim())
     .join(" • ");
@@ -973,6 +985,10 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
         </div>
         <div class="space-y-4 p-5">
           <p class="text-sm leading-6 text-slate-700">${config.message}</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700">${found.passengers.length} passenger(s)</span>
+            ${passengerCountSummary.map(item => `<span class="rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-800">${escapeHTML(item)}</span>`).join("")}
+          </div>
           <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
             <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Booking reference</p><p class="mt-1 font-mono text-base font-extrabold text-slate-900">${escapeHTML(found.pnr || pnr)}</p></div>
             <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Flight</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.flightNo || "—")}</p></div>
@@ -1048,10 +1064,13 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
             <h4 class="text-xs font-extrabold uppercase tracking-widest text-slate-800">Passenger details</h4>
             <span class="text-[11px] font-semibold text-slate-500">${found.passengers.length} passenger(s)</span>
           </div>
-          <div class="mt-3 divide-y divide-slate-100">
+          <div class="mt-3 flex flex-wrap gap-2">
+            ${passengerCountSummary.map(item => `<span class="rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-800">${escapeHTML(item)}</span>`).join("")}
+          </div>
+          <div class="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-100 px-3">
             ${found.passengers.map((p, i) => `
               <div class="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div><p class="text-sm font-extrabold text-slate-900">${i + 1}. ${escapeHTML([p.firstName, p.lastName].filter(Boolean).join(" "))}</p><p class="mt-0.5 text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}</p></div>
+                <div class="min-w-0"><p class="text-sm font-extrabold text-slate-900">${i + 1}. ${escapeHTML([p.firstName, p.lastName].filter(Boolean).join(" "))}</p><p class="mt-0.5 text-[11px] font-semibold text-slate-500">${escapeHTML(p.type || "Passenger")}</p></div>
                 <p class="font-mono text-xs text-slate-600">${escapeHTML(p.doc || "")}</p>
               </div>`).join("")}
           </div>
