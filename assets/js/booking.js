@@ -471,30 +471,62 @@ function renderSeatMap() {
   const map = document.getElementById("seatMapContainer");
   const count = document.getElementById("selectedSeatCount");
   if (!map || !state.selectedFlight) return;
+
   const capacity = Math.max(6, Number(state.selectedFlight.seatsTotal || 180));
   const rows = Math.max(1, Math.ceil(capacity / 6));
   const selected = new Map((state.selectedSeats || []).map(x => [x.seatNumber, x.passengerIndex]));
   const currentPassenger = Number(document.getElementById("seatPassengerSelect")?.value || 0);
   const rowHtml = [];
+
   for (let row = 1; row <= rows; row++) {
-    const cells = ["A","B","C","D","E","F"].map((letter, seatIndex) => {
+    const seats = ["A", "B", "C", "D", "E", "F"].map((letter, seatIndex) => {
       const seatOrdinal = (row - 1) * 6 + seatIndex + 1;
-      if (seatOrdinal > capacity) return '<span class="h-9 w-9 sm:h-10 sm:w-10"></span>';
+      if (seatOrdinal > capacity) return '<span class="h-11 w-11"></span>';
+
       const seat = row + letter;
       const passengerIndex = selected.get(seat);
       const isMine = passengerIndex !== undefined;
       const occupied = state.occupiedSeats.includes(seat) && !isMine;
       const active = isMine && passengerIndex === currentPassenger;
       const cls = occupied
-        ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-        : active ? "bg-blue-700 text-white ring-2 ring-blue-300"
-        : isMine ? "bg-sky-100 text-blue-800 border-blue-300"
-        : "bg-white text-slate-700 border-slate-300 hover:bg-blue-50 hover:border-blue-400";
-      return `<button type="button" ${occupied ? "disabled" : ""} onclick="assignSeatToPassenger('${seat}')" class="h-9 w-9 sm:h-10 sm:w-10 rounded-lg border text-[11px] font-extrabold transition ${cls}" aria-label="Seat ${seat}">${seat}</button>`;
+        ? "bg-slate-300 text-slate-500 border-slate-300 cursor-not-allowed"
+        : active
+          ? "bg-blue-700 text-white border-blue-800 ring-2 ring-blue-300 shadow-md"
+          : isMine
+            ? "bg-sky-100 text-blue-800 border-sky-400"
+            : "bg-white text-slate-700 border-slate-300 hover:bg-blue-50 hover:border-blue-500 hover:shadow-sm";
+      return `<button type="button" ${occupied ? "disabled" : ""} onclick="assignSeatToPassenger('${seat}')" class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl border-2 text-xs font-extrabold transition ${cls}" aria-label="Seat ${seat}" title="Seat ${seat}">${seat}</button>`;
     });
-    rowHtml.push(`<div class="flex items-center justify-center gap-2 sm:gap-3 mb-2"><span class="w-5 text-right text-[10px] font-bold text-slate-400">${row}</span>${cells.slice(0,3).join("")}<span class="w-4 text-center text-[9px] text-slate-300">│</span>${cells.slice(3).join("")}</div>`);
+
+    rowHtml.push(`
+      <div class="grid grid-cols-[28px_repeat(3,minmax(0,1fr))_30px_repeat(3,minmax(0,1fr))] items-center justify-items-center gap-x-1.5 sm:gap-x-3 mb-2.5">
+        <span class="w-7 text-center text-[11px] font-bold text-slate-400">${row}</span>
+        ${seats[0]}${seats[1]}${seats[2]}
+        <span class="flex h-8 w-7 items-center justify-center rounded-full bg-slate-100 text-[9px] font-bold text-slate-400">│</span>
+        ${seats[3]}${seats[4]}${seats[5]}
+      </div>`);
   }
-  map.innerHTML = `<div class="mx-auto mb-4 w-3/4 rounded-t-[50%] border-t-4 border-slate-300 pt-2 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Front of aircraft</div><div class="max-h-[440px] overflow-y-auto px-1">${rowHtml.join("")}</div>`;
+
+  map.innerHTML = `
+    <div class="mx-auto w-full max-w-3xl overflow-hidden rounded-[2.5rem] border-2 border-slate-300 bg-white shadow-sm">
+      <div class="relative border-b border-slate-200 bg-gradient-to-b from-slate-100 to-white px-4 pb-5 pt-7 text-center">
+        <div class="mx-auto mb-2 flex h-14 w-28 items-center justify-center rounded-t-[3.5rem] border-2 border-b-0 border-slate-300 bg-slate-50 text-[10px] font-extrabold uppercase tracking-[0.2em] text-slate-500">Cockpit</div>
+        <div class="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">Front of aircraft</div>
+      </div>
+      <div class="bg-slate-50 px-2 py-5 sm:px-5">
+        <div class="mx-auto mb-4 flex max-w-xl items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+          <span>Window</span><span>3 – 3 seating</span><span>Window</span>
+        </div>
+        <div class="mx-auto max-h-[680px] max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white px-2 py-5 shadow-inner sm:px-4" aria-label="Aircraft seat map">
+          ${rowHtml.join("")}
+        </div>
+        <div class="mx-auto mt-4 flex max-w-xl items-center justify-center gap-3 text-[10px] font-semibold text-slate-400">
+          <span class="h-1.5 w-8 rounded-full bg-slate-300"></span> Rear cabin
+          <span class="h-1.5 w-8 rounded-full bg-slate-300"></span>
+        </div>
+      </div>
+    </div>`;
+
   const eligible = getSeatEligiblePassengers();
   const complete = eligible.filter(p => state.selectedSeats.some(x => x.passengerIndex === p.index)).length;
   if (count) count.textContent = `${complete} / ${eligible.length} seats selected`;
