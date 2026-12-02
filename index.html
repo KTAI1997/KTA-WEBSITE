@@ -145,6 +145,7 @@
           <button onclick="switchAdminTab('bookings')" id="adminTabBookings" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             PNR Bookings
           </button>
+          <button onclick="switchAdminTab('insurance')" id="adminTabInsurance" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">Insurances</button>
           <button onclick="switchAdminTab('staffFinance')" id="adminTabStaffFinance" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
             Finance
           </button>
@@ -285,6 +286,44 @@
         <div id="staffTaskMessage" class="hidden" role="alert"></div>
         <div class="flex items-center justify-between gap-3"><h4 class="text-sm font-bold text-white">Tasks</h4><button type="button" onclick="loadStaffTasks().catch(showStaffTaskError)" class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20">Refresh</button></div>
         <div id="staffTasksList" class="space-y-3"><p class="text-xs text-slate-400">Open Staff Tasks to load your task list.</p></div>
+      </div>
+
+      <div id="adminPaneInsurance" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div><h3 class="text-lg font-bold text-white">Company Insurance Management</h3><p class="mt-1 text-xs text-slate-400">Manage office and vehicle policies, expiry dates, premiums and renewal reminders.</p></div>
+          <button type="button" onclick="loadInsuranceManager().catch(showInsuranceError)" class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20">Refresh</button>
+        </div>
+        <div id="insuranceStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        <form id="insurancePolicyForm" onsubmit="saveInsurancePolicy(event)" class="rounded-xl border border-white/10 bg-slate-800/60 p-4 space-y-4">
+          <div class="flex items-center justify-between gap-3"><h4 id="insuranceFormTitle" class="font-bold text-white">Add insurance policy</h4><button type="button" onclick="resetInsuranceForm()" class="text-xs font-bold text-slate-300 hover:text-white">Clear form</button></div>
+          <input type="hidden" name="id">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label class="text-xs text-slate-300">Insurance type<select name="insurance_type" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"><option value="office">Office insurance</option><option value="vehicle">Vehicle insurance</option></select></label>
+            <label class="text-xs text-slate-300">Policy / coverage name<input name="policy_name" required maxlength="160" placeholder="e.g. Office comprehensive insurance" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Insurance company<input name="insurer_name" required maxlength="160" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Policy number<input name="policy_number" maxlength="100" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Insured item / address / vehicle plate<input name="insured_item" maxlength="200" placeholder="Office address or vehicle registration" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Currency<select name="currency" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"><option>ILS</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+            <label class="text-xs text-slate-300">Policy start date<input name="start_date" type="date" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Policy expiry date<input name="end_date" type="date" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Annual / total premium<input name="premium_amount" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Broker / contact name<input name="contact_name" maxlength="160" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Contact email<input name="contact_email" type="email" maxlength="254" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300">Contact phone<input name="contact_phone" maxlength="50" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-300 sm:col-span-2 lg:col-span-3">Notes<textarea name="notes" rows="2" maxlength="3000" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white" placeholder="Coverage details, renewal notes, deductible..."></textarea></label>
+          </div>
+          <div class="flex justify-end"><button id="insuranceSaveButton" type="submit" class="rounded-lg bg-amber-400 px-5 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300">Save policy</button></div>
+        </form>
+        <form onsubmit="saveInsuranceSettings(event)" class="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 space-y-3">
+          <div><h4 class="font-bold text-white">Email reminder settings</h4><p class="mt-1 text-xs text-slate-400">The system sends reminders to this address on the selected days before expiry. Use comma-separated days, for example 30, 15, 7, 1, 0.</p></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="text-xs text-slate-300">Reminder email address<input id="insuranceNotificationEmail" type="email" required class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white" placeholder="your@email.com"></label>
+            <label class="text-xs text-slate-300">Reminder days before expiry<input id="insuranceReminderDays" required value="30, 15, 7, 1, 0" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"></label>
+          </div>
+          <div class="flex justify-end"><button type="submit" class="rounded-lg bg-sky-500 px-4 py-2 text-xs font-bold text-white hover:bg-sky-400">Save reminder settings</button></div>
+        </form>
+        <div class="flex items-center justify-between gap-3"><h4 class="font-bold text-white">Insurance policies</h4><span class="text-[11px] text-slate-400">Expiry alerts are shown automatically</span></div>
+        <div id="insurancePoliciesList"><p class="text-xs text-slate-400">Open Insurances to load your policies.</p></div>
       </div>
 
       <div id="adminPaneStaffFinance" class="hidden bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
@@ -1076,7 +1115,7 @@
   <script src="assets/js/store.js"></script>
   <script src="assets/js/booking.js?v=20261202-warning-contrast1"></script>
   <script src="assets/js/auth.js"></script>
-  <script src="assets/js/admin.js"></script>
+  <script src="assets/js/admin.js?v=20261202-insurance1"></script>
   <script src="assets/js/content.js"></script>
   <script src="assets/js/flights-api.js"></script>
   <script src="assets/js/bookings-api.js?v=20261202-seats1"></script>
