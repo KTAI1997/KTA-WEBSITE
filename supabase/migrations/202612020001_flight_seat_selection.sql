@@ -156,7 +156,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_booking_id uuid;
   v_instance_id uuid;
@@ -185,7 +185,7 @@ begin
   perform public.reserve_booking_seats(v_booking_id, v_instance_id, p_seats);
   return v_booking_id;
 end;
-$;
+$$;
 
 revoke all on function public.create_booking_with_seats(jsonb,jsonb,text,text,date,numeric,jsonb) from public, anon;
 grant execute on function public.create_booking_with_seats(jsonb,jsonb,text,text,date,numeric,jsonb) to authenticated;
