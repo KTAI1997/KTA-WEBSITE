@@ -83,7 +83,8 @@ function initDates() {
 }
 
 function toggleReturnDate() {
-  const isRound = document.querySelector('input[name="tripType"]:checked').value === "roundtrip";
+  const selected = document.querySelector('input[name="tripType"]:checked');
+  const isRound = selected?.value === "roundtrip";
   document.getElementById("returnDateWrapper").style.display = isRound ? "block" : "none";
 }
 
@@ -152,10 +153,13 @@ function switchSearchTab(tab) {
 
 async function handleSearchFlights(e) {
   e.preventDefault();
+  const tripType = document.querySelector('input[name="tripType"]:checked')?.value || "oneway";
+  const isRoundTrip = tripType === "roundtrip";
   const departDisplay = document.getElementById("searchDepartDisplay");
   const departIso = parseSearchDateDisplay(departDisplay.value);
   const returnDisplay = document.getElementById("searchReturnDisplay");
   const returnIso = parseSearchDateDisplay(returnDisplay.value);
+
   if (!departIso) {
     departDisplay.setCustomValidity("Please enter departure date as DD/MM/YYYY.");
     departDisplay.reportValidity();
@@ -171,34 +175,53 @@ async function handleSearchFlights(e) {
     return;
   }
   document.getElementById("searchDepart").value = departIso;
-  if (returnDisplay.value) {
+
+  if (isRoundTrip) {
     if (!returnIso) {
       returnDisplay.setCustomValidity("Please enter return date as DD/MM/YYYY.");
+      returnDisplay.reportValidity();
+      return;
+    }
+    const returnDate = new Date(returnIso + "T00:00:00");
+    if (Number.isNaN(returnDate.getTime()) || returnDate <= departureDate) {
+      returnDisplay.setCustomValidity("Return date must be after the departure date.");
       returnDisplay.reportValidity();
       return;
     }
     returnDisplay.setCustomValidity("");
     document.getElementById("searchReturn").value = returnIso;
   }
+
   const fromCode = document.getElementById("searchFrom").value;
   const toCode = document.getElementById("searchTo").value;
+  if (toCode === "ALL" && isRoundTrip) {
+    alert("Please select a specific destination for a round-trip booking.");
+    return;
+  }
   if (toCode !== "ALL" && fromCode === toCode) {
     alert("Please choose two different airports.");
     return;
   }
+
+  state.tripType = tripType;
+  state.searchLeg = "outbound";
+  state.selectedFlight = null;
+  state.selectedReturnFlight = null;
+  state.selectedSeats = [];
+  state.selectedReturnSeats = [];
+  state.lastSavedRequestKey = null;
   onRouteChange();
   setFlowStep(1);
   const container = document.getElementById("flightResultsList");
-  container.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Checking availability…</div>';
+  container.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Checking outbound flight availability…</div>';
   try {
-    // Load the flight catalogue before applying the date-specific inventory.
-    // The initial page refresh is asynchronous, so a customer may search before it finishes.
     const flightsLoaded = await loadRemoteFlights();
     if (!flightsLoaded) throw new Error("Flight catalogue could not be loaded.");
-    await loadFlightInventoryForDate(document.getElementById("searchDepart").value);
+    await loadFlightInventoryForDate(departIso);
     renderFlightResults();
+    updateSearchLegNotice();
   } catch (error) {
-    console.error("Unable to load date inventory:", error);
+    console.error("Unable to load outbound inventory:", error);
     const detail = error && error.message ? error.message : "Unknown availability error";
     container.innerHTML = `
       <div class="p-6 text-center text-sm text-rose-700">
@@ -209,6 +232,20 @@ async function handleSearchFlights(e) {
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
 }
 
+function updateSearchLegNotice() {
+  const notice = document.getElementById("searchLegNotice");
+  if (!notice) return;
+  if (state.tripType !== "roundtrip") {
+    notice.textContent = "Select your outbound flight.";
+    return;
+  }
+  if (state.searchLeg === "return") {
+    notice.textContent = "Outbound selected. Now choose your return flight for " +
+      formatFlightDate(document.getElementById("searchReturn").value) + ".";
+  } else {
+    notice.textContent = "Step 1 of 2: choose your outbound flight.";
+  }
+}
 function resetFilters() {
   document.getElementById("filterCabin").value = "ALL";
   document.getElementById("filterStops").value = "ALL";
@@ -256,9 +293,16 @@ function formatFlightDate(dateValue) {
 }
 
 function renderFlightResults() {
-  const selectedDate = document.getElementById("searchDepart").value;
-  const fromVal = document.getElementById("searchFrom").value;
-  const toVal = document.getElementById("searchTo").value;
+  const isReturnLeg = state.searchLeg === "return";
+  const selectedDate = isReturnLeg
+    ? document.getElementById("searchReturn").value
+    : document.getElementById("searchDepart").value;
+  const fromVal = isReturnLeg
+    ? document.getElementById("searchTo").value
+    : document.getElementById("searchFrom").value;
+  const toVal = isReturnLeg
+    ? document.getElementById("searchFrom").value
+    : document.getElementById("searchTo").value;
   const cabinVal = document.getElementById("filterCabin").value;
   const stopsVal = document.getElementById("filterStops").value;
   const timeVal = document.getElementById("filterTime").value;
@@ -288,7 +332,7 @@ function renderFlightResults() {
   if (list.length === 0) {
     container.innerHTML = `
       <div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50">
-        <div class="text-base font-bold text-slate-800">No flights match your current search or filter criteria.</div>
+        <div class="text-base font-bold text-slate-800">${isReturnLeg ? "No return flights are available for this route and date." : "No flights match your current search or filter criteria."}</div>
         <p class="text-xs text-slate-500 mt-1">Try another travel date or route, or contact K.T.A for assistance.</p>
       </div>`;
     return;
@@ -344,7 +388,7 @@ function renderFlightResults() {
           <div class="text-2xl font-extrabold text-slate-900">${formatMoney(f.priceUSD)}</div>
         </div>
         ${availableSeats > 0
-          ? `<button onclick="selectFlightForBooking('${escapeHTML(f.id)}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">Select Flight</button>`
+          ? `<button onclick="selectFlightForBooking('${escapeHTML(f.id)}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">${isReturnLeg ? "Select Return Flight" : "Select Outbound Flight"}</button>`
           : `<button disabled class="px-5 py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed">Sold out</button>`}
       </div>
     </div>
@@ -425,10 +469,14 @@ function setFlowStep(step) {
   });
 }
 
-function selectFlightForBooking(flightId, keepVistaSelection = false) {
+async function selectFlightForBooking(flightId, keepVistaSelection = false) {
   const catalogueFlight = state.flights.find(f => f.id === flightId);
   if (!catalogueFlight) return;
-  const selectedDate = document.getElementById("searchDepart").value;
+
+  const isReturnLeg = state.searchLeg === "return";
+  const selectedDate = isReturnLeg
+    ? document.getElementById("searchReturn").value
+    : document.getElementById("searchDepart").value;
   if (!flightOperatesOnDate(catalogueFlight, selectedDate)) {
     alert("This flight does not operate on the selected date. Please search again.");
     return;
@@ -438,34 +486,77 @@ function selectFlightForBooking(flightId, keepVistaSelection = false) {
     alert("No seats are available for this flight on the selected date.");
     return;
   }
-  // Keep the catalogue ID and exact inventory instance for date-specific booking operations.
-  state.selectedFlight = {
+  const selected = {
     ...catalogueFlight,
     departureDate: selectedDate,
     inventoryInstanceId: inventory.id,
     seatsAvailable: Number(inventory.seats_available || 0),
     seatsTotal: Number(inventory.cabin_capacity || 180)
   };
-  state.selectedSeats = [];
-  state.occupiedSeats = [];
-  state.discountRate = 0;
-  if (!keepVistaSelection) {
-    state.selectedVistaMare = null;
+
+  if (isReturnLeg) {
+    if (!state.selectedFlight) {
+      alert("Please select the outbound flight first.");
+      return;
+    }
+    if (selected.from !== state.selectedFlight.to || selected.to !== state.selectedFlight.from) {
+      alert("The return flight must travel back to your original departure airport.");
+      return;
+    }
+    state.selectedReturnFlight = selected;
+  } else {
+    state.selectedFlight = selected;
+    state.selectedReturnFlight = null;
+    state.selectedSeats = [];
+    state.selectedReturnSeats = [];
+    if (!keepVistaSelection) state.selectedVistaMare = null;
+
+    if (state.tripType === "roundtrip") {
+      state.searchLeg = "return";
+      try {
+        await loadFlightInventoryForDate(document.getElementById("searchReturn").value);
+        renderFlightResults();
+        updateSearchLegNotice();
+      } catch (error) {
+        console.error("Unable to load return inventory:", error);
+        alert("We could not check return-flight availability. Please try again.");
+      }
+      return;
+    }
   }
+
+  state.currentSeatLeg = "outbound";
+  state.selectedSeats = [];
+  if (state.tripType !== "roundtrip") state.selectedReturnSeats = [];
   buildPassengerForms();
   populateSeatPassengerOptions();
-  loadAndRenderSeatMap();
+  updateSeatLegControl();
+  await loadAndRenderSeatMap();
   populateStep2VistaSelect();
   renderOrderSummary("summaryStep2");
   setFlowStep(2);
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
 }
-
 function getSeatEligiblePassengers() {
   const list = [];
   for (let i = 0; i < state.pax.adults; i++) list.push({ index: i, label: `Adult ${i + 1}` });
   for (let i = 0; i < state.pax.kids; i++) list.push({ index: state.pax.adults + i, label: `Child ${i + 1}` });
   return list;
+}
+
+function updateSeatLegControl() {
+  const control = document.getElementById("seatLegSelect");
+  if (!control) return;
+  control.innerHTML = '<option value="outbound">Outbound flight</option>' +
+    (state.selectedReturnFlight ? '<option value="return">Return flight</option>' : '');
+  control.value = state.currentSeatLeg || "outbound";
+}
+
+async function switchSeatLeg(leg) {
+  if (leg === "return" && !state.selectedReturnFlight) return;
+  state.currentSeatLeg = leg === "return" ? "return" : "outbound";
+  updateSeatLegControl();
+  await loadAndRenderSeatMap();
 }
 
 function populateSeatPassengerOptions() {
@@ -478,7 +569,8 @@ function populateSeatPassengerOptions() {
 
 async function loadAndRenderSeatMap() {
   const map = document.getElementById("seatMapContainer");
-  if (!map || !state.selectedFlight) return;
+  const activeFlight = state.currentSeatLeg === "return" ? state.selectedReturnFlight : state.selectedFlight;
+  if (!map || !activeFlight) return;
   map.innerHTML = '<p class="p-4 text-sm text-slate-500">Loading seat availability…</p>';
   const client = window.ktaSupabase;
   if (!client) {
@@ -487,7 +579,7 @@ async function loadAndRenderSeatMap() {
   }
   const { data, error } = await client.from("flight_seat_assignments")
     .select("seat_number,status,created_at")
-    .eq("flight_instance_id", state.selectedFlight.inventoryInstanceId);
+    .eq("flight_instance_id", activeFlight.inventoryInstanceId);
   if (error) {
     console.error("Seat map load failed:", error);
     map.innerHTML = '<p class="p-4 text-sm text-rose-600">Could not load seat availability. Please try again.</p>';
@@ -497,22 +589,32 @@ async function loadAndRenderSeatMap() {
   const activeAssignments = (data || []).filter(x =>
     x.status === "sold" || new Date(x.created_at).getTime() > cutoff
   );
-  state.occupiedSeats = activeAssignments.map(x => x.seat_number);
-  state.reservedSeatCount = activeAssignments.filter(x => x.status === "reserved").length;
+  const occupied = activeAssignments.map(x => x.seat_number);
+  const reserved = activeAssignments.filter(x => x.status === "reserved").length;
+  if (state.currentSeatLeg === "return") {
+    state.occupiedReturnSeats = occupied;
+    state.reservedReturnSeatCount = reserved;
+  } else {
+    state.occupiedSeats = occupied;
+    state.reservedSeatCount = reserved;
+  }
   renderSeatMap();
 }
 
 function renderSeatMap() {
   const map = document.getElementById("seatMapContainer");
   const count = document.getElementById("selectedSeatCount");
-  if (!map || !state.selectedFlight) return;
+  const activeFlight = state.currentSeatLeg === "return" ? state.selectedReturnFlight : state.selectedFlight;
+  if (!map || !activeFlight) return;
 
-  const capacity = Math.max(6, Number(state.selectedFlight.seatsTotal || 180));
+  const capacity = Math.max(6, Number(activeFlight.seatsTotal || 180));
   const rows = Math.ceil(capacity / 6);
-  const selected = new Map((state.selectedSeats || []).map(x => [x.seatNumber, x.passengerIndex]));
+  const activeSelections = state.currentSeatLeg === "return" ? state.selectedReturnSeats : state.selectedSeats;
+  const activeOccupied = state.currentSeatLeg === "return" ? state.occupiedReturnSeats : state.occupiedSeats;
+  const reservedCount = Number(state.currentSeatLeg === "return" ? state.reservedReturnSeatCount || 0 : state.reservedSeatCount || 0);
+  const selected = new Map((activeSelections || []).map(x => [x.seatNumber, x.passengerIndex]));
   const currentPassenger = Number(document.getElementById("seatPassengerSelect")?.value || 0);
-  const reservedCount = Number(state.reservedSeatCount || 0);
-  const availableLimit = Math.max(0, Number(state.selectedFlight.seatsAvailable || 0) - reservedCount);
+  const availableLimit = Math.max(0, Number(activeFlight.seatsAvailable || 0) - reservedCount);
   let availableSlotsUsed = 0;
   const selectableSeats = new Set();
   const rowHtml = [];
@@ -525,7 +627,7 @@ function renderSeatMap() {
       const seat = row + letter;
       const passengerIndex = selected.get(seat);
       const isMine = passengerIndex !== undefined;
-      const occupied = state.occupiedSeats.includes(seat) && !isMine;
+      const occupied = activeOccupied.includes(seat) && !isMine;
       const available = !occupied && (isMine || availableSlotsUsed < availableLimit);
       if (available) {
         selectableSeats.add(seat);
@@ -573,18 +675,21 @@ function renderSeatMap() {
 
   state.selectableSeatNumbers = Array.from(selectableSeats);
   const eligible = getSeatEligiblePassengers();
-  const complete = eligible.filter(p => state.selectedSeats.some(x => x.passengerIndex === p.index)).length;
+  const complete = eligible.filter(p => activeSelections.some(x => x.passengerIndex === p.index)).length;
   if (count) count.textContent = `${complete} / ${eligible.length} seats selected`;
 }
 
 function assignSeatToPassenger(seatNumber) {
   const passengerIndex = Number(document.getElementById("seatPassengerSelect")?.value || 0);
-  if (!state.selectableSeatNumbers?.includes(seatNumber) && !state.selectedSeats.some(x => x.seatNumber === seatNumber)) return;
-  if (state.occupiedSeats.includes(seatNumber) && !state.selectedSeats.some(x => x.seatNumber === seatNumber)) return;
-  state.selectedSeats = state.selectedSeats.filter(x =>
-    x.passengerIndex !== passengerIndex && x.seatNumber !== seatNumber
-  );
-  state.selectedSeats.push({ passengerIndex, seatNumber });
+  const isReturn = state.currentSeatLeg === "return";
+  const selected = isReturn ? state.selectedReturnSeats : state.selectedSeats;
+  const occupied = isReturn ? state.occupiedReturnSeats : state.occupiedSeats;
+  if (!state.selectableSeatNumbers?.includes(seatNumber) && !selected.some(x => x.seatNumber === seatNumber)) return;
+  if (occupied.includes(seatNumber) && !selected.some(x => x.seatNumber === seatNumber)) return;
+  const next = selected.filter(x => x.passengerIndex !== passengerIndex && x.seatNumber !== seatNumber);
+  next.push({ passengerIndex, seatNumber });
+  if (isReturn) state.selectedReturnSeats = next;
+  else state.selectedSeats = next;
   renderSeatMap();
   renderOrderSummary("summaryStep2");
 }
@@ -664,7 +769,8 @@ function calculateTotalsUSD() {
   const f = state.selectedFlight;
   if (!f) return { baseUSD: 0, taxesUSD: 0, vistaUSD: 0, discountUSD: 0, totalUSD: 0 };
   const paxCount = state.pax.adults + state.pax.kids + Math.ceil(state.pax.infants * 0.2);
-  const baseUSD = f.priceUSD * Math.max(1, paxCount);
+  const returnBaseUSD = state.selectedReturnFlight ? Number(state.selectedReturnFlight.priceUSD || 0) * Math.max(1, paxCount) : 0;
+  const baseUSD = (Number(f.priceUSD || 0) * Math.max(1, paxCount)) + returnBaseUSD;
   const taxesUSD = Math.round(baseUSD * 0.14);
 
   let vistaUSD = 0;
@@ -753,6 +859,20 @@ function renderOrderSummary(targetId) {
         </div>
       </div>
 
+      ${state.selectedReturnFlight ? `
+        <div class="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+          <div class="bg-gradient-to-r from-blue-950 to-sky-800 px-4 py-4 text-white">
+            <p class="text-[10px] font-bold uppercase tracking-widest text-sky-200">Return flight</p>
+            <p class="mt-1 text-xl font-extrabold">${escapeHTML(state.selectedReturnFlight.from)} <span class="text-sky-200">→</span> ${escapeHTML(state.selectedReturnFlight.to)}</p>
+            <p class="mt-1 text-xs text-sky-100">${escapeHTML(state.selectedReturnFlight.flightNo)} · ${escapeHTML(formatFlightDate(state.selectedReturnFlight.departureDate))}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 p-4 text-sm">
+            <div><p class="text-[10px] font-bold uppercase text-slate-400">Departure</p><strong>${escapeHTML(state.selectedReturnFlight.depTime || "—")}</strong></div>
+            <div><p class="text-[10px] font-bold uppercase text-slate-400">Arrival</p><strong>${escapeHTML(state.selectedReturnFlight.arrTime || "—")}</strong></div>
+            <div class="col-span-2 border-t border-slate-100 pt-3"><p class="text-[10px] font-bold uppercase text-slate-400">Airline · Cabin</p><strong>${escapeHTML(state.selectedReturnFlight.airline)} · ${escapeHTML(state.selectedReturnFlight.cabin)}</strong></div>
+          </div>
+        </div>` : ""}
+
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
         <div class="flex items-center justify-between">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Passengers</h4>
@@ -840,10 +960,28 @@ async function goToPaymentStep(e) {
 
   const eligiblePassengers = state.passengers.map((p, index) => ({ p, index })).filter(x => x.p.type !== "Infant");
   if (eligiblePassengers.some(x => !state.selectedSeats.some(s => s.passengerIndex === x.index))) {
-    alert("Please select a seat for every adult and child passenger. Infants travelling on a lap do not need a seat.");
+    state.currentSeatLeg = "outbound";
+    updateSeatLegControl();
+    await loadAndRenderSeatMap();
+    alert("Please select a seat for every adult and child passenger on the outbound flight.");
     return;
   }
-  const requestKey = JSON.stringify([state.selectedFlight && state.selectedFlight.id, state.passengers, state.contact, state.selectedVistaMare, state.selectedSeats, document.getElementById("searchDepart").value, calculateTotalsUSD().totalUSD]);
+  if (state.selectedReturnFlight && eligiblePassengers.some(x => !state.selectedReturnSeats.some(s => s.passengerIndex === x.index))) {
+    state.currentSeatLeg = "return";
+    updateSeatLegControl();
+    await loadAndRenderSeatMap();
+    alert("Please select a seat for every adult and child passenger on the return flight.");
+    return;
+  }
+  const requestKey = JSON.stringify([
+    state.selectedFlight && state.selectedFlight.id,
+    state.selectedReturnFlight && state.selectedReturnFlight.id,
+    state.passengers, state.contact, state.selectedVistaMare,
+    state.selectedSeats, state.selectedReturnSeats,
+    document.getElementById("searchDepart").value,
+    document.getElementById("searchReturn").value,
+    calculateTotalsUSD().totalUSD
+  ]);
   const notice = document.getElementById("reservationNotice");
   if (state.lastSavedRequestKey !== requestKey) {
     try {
