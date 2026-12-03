@@ -752,63 +752,83 @@
     </div>
   </section>
 
-  <footer class="bg-[#0b1936] text-slate-300 mt-auto pt-12 pb-8">
+  <footer class="kta-footer text-slate-300 mt-auto pt-12 pb-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/10">
-        <div>
-          <div class="mb-3">
-            <img src="assets/images/logo.png" alt="KTA International" class="h-7 w-auto object-contain drop-shadow-[0_1px_8px_rgba(255,255,255,0.18)]" />
+      <div class="kta-footer__grid pb-10 border-b border-white/10">
+        <div class="kta-footer__brand">
+          <div class="mb-4">
+            <img src="assets/images/logo.png" alt="K.T.A International" class="h-8 w-auto object-contain drop-shadow-[0_1px_8px_rgba(255,255,255,0.18)]" />
           </div>
-          <p class="text-xs leading-relaxed text-slate-400">
+          <p class="text-sm leading-relaxed text-slate-300 max-w-sm">
             Connecting travellers and travel partners with flight options, charter coordination and selected travel services across Israel, Greece and Cyprus.
           </p>
+          <button type="button" onclick="openInfoModal('connect')" class="kta-footer__contact-cta mt-5">
+            Contact our team <span aria-hidden="true">→</span>
+          </button>
         </div>
 
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-3">About us & Associates</h4>
-          <ul class="space-y-2 text-xs">
-            <li><button onclick="openInfoModal('about')" class="hover:text-sky-300">About us</button></li>
-            <li><button onclick="openInfoModal('operators')" class="hover:text-sky-300">Tour Operators</button></li>
-            <li><button onclick="openInfoModal('carriers')" class="hover:text-sky-300">Air Carriers</button></li>
-            <li><button onclick="openInfoModal('connect')" class="hover:text-sky-300">Contact Us</button></li>
+        <nav class="kta-footer__group" aria-label="Company information">
+          <h2>Company</h2>
+          <ul>
+            <li><button type="button" onclick="openInfoModal('about')">About K.T.A</button></li>
+            <li><button type="button" onclick="openInfoModal('operators')">Tour Operators</button></li>
+            <li><button type="button" onclick="openInfoModal('carriers')">Air Carriers</button></li>
+            <li><button type="button" onclick="openInfoModal('legal')">Company & Legal Information</button></li>
+            <li><button type="button" onclick="openInfoModal('connect')">Contact Us</button></li>
           </ul>
-        </div>
+        </nav>
 
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Travel & Partners</h4>
-          <ul class="space-y-2 text-xs">
-            <li><button onclick="openInfoModal('terms')" class="hover:text-sky-300">Travel Information & Conditions</button></li>
-            <li><button onclick="openInfoModal('refund')" class="hover:text-sky-300">Cancellation & Refund Policy</button></li>
-            <li><button onclick="openInfoModal('privacy')" class="hover:text-sky-300">Privacy Policy</button></li>
-            <li><button onclick="openInfoModal('charter')" class="hover:text-sky-300">Charter Flight Conditions</button></li>
-            <li><button onclick="openInfoModal('airlineTickets')" class="hover:text-sky-300">Other Airlines Ticketing</button></li>
-            <li><button onclick="openInfoModal('payment')" class="hover:text-sky-300">Payment Terms</button></li>
-            <li><button onclick="openInfoModal('passengerRights')" class="hover:text-sky-300">Passenger Rights</button></li>
-            <li><button onclick="openInfoModal('baggage')" class="hover:text-sky-300">Baggage Policy</button></li>
-            <li><button onclick="openInfoModal('legal')" class="hover:text-sky-300">Company & Legal Information</button></li>
-            <li><button onclick="openInfoModal('cookies')" class="hover:text-sky-300">Cookie Policy</button></li>
-            <li><button onclick="openInfoModal('accessibility')" class="hover:text-sky-300">Accessibility Statement</button></li>
-            <li><button onclick="openInfoModal('complaints')" class="hover:text-sky-300">Complaints & Dispute Resolution</button></li>
-            <li><button onclick="openInfoModal('travelDocs')" class="hover:text-sky-300">Travel Documents & Entry Requirements</button></li>
-            <li><button onclick="openInfoModal('assistance')" class="hover:text-sky-300">Special Assistance</button></li>
-            <li><button onclick="openInfoModal('disruptions')" class="hover:text-sky-300">Delays, Cancellations & Disruptions</button></li>
-            <li><button onclick="openInfoModal('insurance')" class="hover:text-sky-300">Travel Insurance Information</button></li>
-            <li><button onclick="openInfoModal('noShow')" class="hover:text-sky-300">No-show & Missed Flights</button></li>
-            <li><button onclick="openInfoModal('health')" class="hover:text-sky-300">Travel & Health Information</button></li>
-            <li><a href="https://vistamarecyprus.com/" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:underline">Vista Mare Cyprus (Yeni İskele)</a></li>
+        <nav class="kta-footer__group" aria-label="Booking and travel information">
+          <h2>Booking & Travel</h2>
+          <ul>
+            <li><button type="button" onclick="openInfoModal('terms')">Travel Information & Conditions</button></li>
+            <li><button type="button" onclick="openInfoModal('charter')">Charter Flight Conditions</button></li>
+            <li><button type="button" onclick="openInfoModal('airlineTickets')">Other Airlines Ticketing</button></li>
+            <li><button type="button" onclick="openInfoModal('payment')">Payment Terms</button></li>
+            <li><button type="button" onclick="openInfoModal('baggage')">Baggage Policy</button></li>
+            <li><button type="button" onclick="openInfoModal('travelDocs')">Travel Documents & Entry Requirements</button></li>
+            <li><button type="button" onclick="openInfoModal('health')">Travel & Health Information</button></li>
           </ul>
-        </div>
+        </nav>
 
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Contact K.T.A</h4>
-          <p class="text-xs text-slate-300 font-semibold">+ 972 3 510 05 99</p>
-          <p class="text-xs text-sky-300 mt-1">service@ktair.net</p>
-          <p class="text-xs text-teal-300 mt-1">Vista Mare: +90 548 859 00 34</p>
+        <nav class="kta-footer__group" aria-label="Legal policies">
+          <h2>Policies & Privacy</h2>
+          <ul>
+            <li><button type="button" onclick="openInfoModal('privacy')">Privacy Policy</button></li>
+            <li><button type="button" onclick="openInfoModal('cookies')">Cookie Policy</button></li>
+            <li><button type="button" onclick="openInfoModal('refund')">Cancellation & Refund Policy</button></li>
+            <li><button type="button" onclick="openInfoModal('payment')">Payment Terms</button></li>
+            <li><button type="button" onclick="openInfoModal('accessibility')">Accessibility Statement</button></li>
+          </ul>
+        </nav>
+
+        <nav class="kta-footer__group" aria-label="Passenger support">
+          <h2>Passenger Support</h2>
+          <ul>
+            <li><button type="button" onclick="openInfoModal('passengerRights')">Passenger Rights</button></li>
+            <li><button type="button" onclick="openInfoModal('complaints')">Complaints & Dispute Resolution</button></li>
+            <li><button type="button" onclick="openInfoModal('assistance')">Special Assistance</button></li>
+            <li><button type="button" onclick="openInfoModal('disruptions')">Delays, Cancellations & Disruptions</button></li>
+            <li><button type="button" onclick="openInfoModal('insurance')">Travel Insurance Information</button></li>
+            <li><button type="button" onclick="openInfoModal('noShow')">No-show & Missed Flights</button></li>
+          </ul>
+        </nav>
+
+        <div class="kta-footer__group kta-footer__contact">
+          <h2>Contact K.T.A</h2>
+          <a href="tel:+97235100599">+972 3 510 05 99</a>
+          <a href="mailto:service@ktair.net">service@ktair.net</a>
+          <div class="kta-footer__partner">
+            <span>Accommodation partner</span>
+            <a href="https://vistamarecyprus.com/" target="_blank" rel="noopener noreferrer">Vista Mare Cyprus <span aria-hidden="true">↗</span></a>
+            <a href="tel:+905488590034">+90 548 859 00 34</a>
+          </div>
         </div>
       </div>
 
-      <div class="pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
-        <div>© All rights reserved • K.T.A (ktair.net) • Tranzilla Secured</div>
+      <div class="kta-footer__bottom pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
+        <span>© <span id="footerCurrentYear">2026</span> K.T.A International. All rights reserved.</span>
+        <span>Flight options · Charter coordination · Travel services</span>
       </div>
     </div>
   </footer>
