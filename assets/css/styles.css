@@ -2812,3 +2812,28 @@ footer a:hover, footer button:hover {
 /* Clearly labelled demonstration partner showcase */
 #demoPartnerShowcase article { min-height: 7.5rem; }
 @media (max-width: 420px) { #demoPartnerShowcase > div { padding: 1.1rem; } #demoPartnerShowcase article { min-height: 0; } }
+
+
+/* Service navigation links share the mobile menu's accessible tap targets. */
+.mobile-navigation__group a {
+  display: flex;
+  min-height: 2.65rem;
+  align-items: center;
+  padding: .65rem .75rem;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: .7rem;
+  background: rgba(255,255,255,.045);
+  color: rgba(255,255,255,.9);
+  text-align: left;
+  font-size: .78rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease;
+}
+.mobile-navigation__group a:hover,
+.mobile-navigation__group a:focus-visible {
+  border-color: rgba(125,211,252,.35);
+  background: rgba(56,189,248,.13);
+  outline: none;
+}
