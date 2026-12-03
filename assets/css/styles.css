@@ -2808,3 +2808,7 @@ footer a:hover, footer button:hover {
     font-size: .78rem;
   }
 }
+
+/* Clearly labelled demonstration partner showcase */
+#demoPartnerShowcase article { min-height: 7.5rem; }
+@media (max-width: 420px) { #demoPartnerShowcase > div { padding: 1.1rem; } #demoPartnerShowcase article { min-height: 0; } }
