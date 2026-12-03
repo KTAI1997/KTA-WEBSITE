@@ -24,12 +24,8 @@ function renderDestinations() {
       </div>
       <div class="destination-card__body p-5 sm:p-6 flex flex-col flex-1">
         <p class="text-sm text-slate-600 leading-relaxed flex-1">${escapeHTML(destination.desc)}</p>
-        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Fares from</div>
-            <div class="text-xl font-extrabold text-slate-900 tracking-tight">${formatMoney(destination.fromPriceUSD)}</div>
-            <div class="text-[10px] text-slate-400">per person</div>
-          </div>
+        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs font-semibold text-slate-500">Schedules and fares vary by travel date.</p>
           <button type="button" onclick="quickSelectDestination('${escapeHTML(destination.code)}')" class="destination-card__button inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#0b1936] hover:bg-blue-700 text-white font-extrabold text-xs shadow-md">
             View Flight Options
             <span aria-hidden="true" class="text-base leading-none">→</span>
