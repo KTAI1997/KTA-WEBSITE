@@ -75,56 +75,6 @@ async function saveBookingRequest(selectedSeats = []) {
   return String(data);
 }
 
-async function loadRemoteBookings() {
-  const client = window.ktaSupabase;
-  if (!client) return;
-  const { data, error } = await client
-    .from("bookings")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("Unable to load bookings:", error.message);
-    return;
-  }
-  state.bookings = data.map(bookingFromRow);
-}
-
-async function loadAdminUsers() {
-  const client = window.ktaSupabase;
-  if (!client) return;
-  const { data, error } = await client
-    .from("profiles")
-    .select("id, first_name, last_name, phone, role, job_title, created_at")
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("Unable to load users:", error.message);
-    return;
-  }
-  state.users = data.map(p => ({
-    id: p.id,
-    firstName: p.first_name,
-    lastName: p.last_name,
-    phone: p.phone || "",
-    role: p.role
-  }));
-}
-
-async function refreshStaffData() {
-  const permissions = typeof getStaffPermissions === "function"
-    ? getStaffPermissions()
-    : { admin: state.currentUser?.role === "admin", bookings: state.currentUser?.role === "admin" };
-  const jobs = [];
-  if (permissions.bookings) jobs.push(loadRemoteBookings());
-  else state.bookings = [];
-  if (permissions.admin) jobs.push(loadAdminUsers());
-  else state.users = [];
-  await Promise.all(jobs);
-  if (permissions.admin) updateAdminStats();
-  if (permissions.admin) renderAdminUsers();
-  if (permissions.bookings) renderAdminBookings();
-}
-
-
 // ---------- Customer "My bookings" ----------
 async function openMyBookings() {
   const section = document.getElementById("myBookingsSection");
