@@ -2674,3 +2674,137 @@ footer a:hover, footer button:hover {
     grid-column: auto;
   }
 }
+
+
+/* Mobile booking search — compact route selection and thumb-friendly controls */
+@media (max-width: 767px) {
+  #bookFlightForm {
+    padding: .9rem;
+    border-radius: 1.1rem;
+  }
+
+  #bookFlightForm > .grid:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .75rem;
+    align-items: end;
+  }
+
+  #bookFlightForm > .grid:first-child > div:nth-child(1) {
+    grid-column: 1;
+  }
+
+  #bookFlightForm > .grid:first-child > div:nth-child(2) {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+
+  #bookFlightForm > .grid:first-child > div:nth-child(2) button {
+    width: 2.9rem;
+    min-height: 3rem;
+    height: 3rem;
+    margin-left: auto;
+  }
+
+  #bookFlightForm > .grid:first-child > div:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  #bookFlightForm > .grid:first-child > div:nth-child(4),
+  #bookFlightForm > .grid:first-child > div:nth-child(5) {
+    grid-column: span 1;
+    min-width: 0;
+  }
+
+  #bookFlightForm select,
+  #bookFlightForm input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 3.1rem;
+    font-size: .875rem;
+  }
+
+  #bookFlightForm > .grid:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+  }
+
+  #bookFlightForm > .grid:last-child > div.flex.items-center.justify-between {
+    min-width: 0;
+    min-height: 4.15rem;
+    padding: .65rem .7rem;
+    gap: .35rem;
+  }
+
+  #bookFlightForm > .grid:last-child > div.flex.items-center.justify-between > div:last-child {
+    gap: .35rem;
+  }
+
+  #bookFlightForm > .grid:last-child > div.flex.items-center.justify-between button {
+    flex: 0 0 2rem;
+    width: 2rem;
+    height: 2rem;
+    min-height: 2rem;
+  }
+
+  #bookFlightForm > .grid:last-child > button[type="submit"] {
+    grid-column: 1 / -1;
+    min-height: 3.25rem;
+    margin-top: .15rem;
+    font-size: .9rem;
+  }
+
+  #tripTypeControls {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 1.25rem;
+    padding-top: .15rem;
+  }
+
+  #tripTypeControls label {
+    min-height: 2.25rem;
+    align-items: center;
+  }
+
+  #tabBookFlight,
+  #tabFindRes {
+    flex: 1 1 0;
+    min-height: 2.85rem;
+    padding-inline: .7rem;
+    font-size: .78rem;
+  }
+
+  #searchLegNotice {
+    padding: .75rem .85rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 380px) {
+  #bookFlightForm > .grid:first-child {
+    column-gap: .55rem;
+  }
+
+  #bookFlightForm > .grid:last-child > div.flex.items-center.justify-between {
+    padding-inline: .55rem;
+  }
+
+  #bookFlightForm > .grid:last-child > div.flex.items-center.justify-between button {
+    flex-basis: 1.8rem;
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  #bookFlightForm > .grid:last-child > div.flex.items-center.justify-between > div:first-child > div:first-child {
+    font-size: .7rem;
+  }
+
+  #searchDepartDisplay,
+  #searchReturnDisplay {
+    padding-left: .55rem;
+    padding-right: 2rem;
+    font-size: .78rem;
+  }
+}
