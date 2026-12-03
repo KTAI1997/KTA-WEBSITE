@@ -24,6 +24,24 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Validate customer JavaScript
+        run: |
+          set -e
+          for file in assets/js/*.js; do
+            node --check "$file"
+          done
+
+      - name: Check public bundle for privileged secrets
+        run: |
+          if grep -RniE 'service_role|SUPABASE_SERVICE_ROLE|TRANZILA_APP_SECRET|TRANZILA_APP_KEY' index.html assets/js; then
+            echo "A privileged server secret was found in public customer assets."
+            exit 1
+          fi
+          if grep -q 'admin.js' index.html; then
+            echo "The customer site must not load the administration bundle."
+            exit 1
+          fi
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
