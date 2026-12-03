@@ -149,12 +149,12 @@
           </div>
 
           <div id="tripTypeControls" class="flex items-center gap-4 text-xs sm:text-sm font-semibold">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" name="tripType" value="roundtrip" checked onchange="toggleReturnDate()" class="accent-blue-600" />
-              Roundtrip
+            <label class="inline-flex items-center gap-1.5 cursor-not-allowed text-slate-400" title="Return-trip booking is arranged by K.T.A support at present.">
+              <input type="radio" name="tripType" value="roundtrip" disabled class="accent-blue-600" />
+              Roundtrip — contact support
             </label>
             <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" name="tripType" value="oneway" onchange="toggleReturnDate()" class="accent-blue-600" />
+              <input type="radio" name="tripType" value="oneway" checked onchange="toggleReturnDate()" class="accent-blue-600" />
               One-way
             </label>
           </div>
