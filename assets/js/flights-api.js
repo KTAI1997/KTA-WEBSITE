@@ -71,12 +71,6 @@ function getFlightInventory(flightId, serviceDate) {
   return window.ktaFlightInventoryByFlightId?.[flightId] || null;
 }
 
-async function saveRemoteFlights(flights) {
-  if (!window.ktaSupabase) throw new Error("Supabase is not connected.");
-  const { error } = await window.ktaSupabase.from("flights")
-    .upsert(flights.map(flightToRow), { onConflict: "flight_no" });
-  if (error) throw new Error(error.message);
-}
 async function refreshFlights() {
   const ok = await loadRemoteFlights();
   if (ok) { renderDestinations(); renderVistaMareCards(); renderFlightResults(); }
