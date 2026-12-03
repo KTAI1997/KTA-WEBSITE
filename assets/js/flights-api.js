@@ -79,5 +79,5 @@ async function saveRemoteFlights(flights) {
 }
 async function refreshFlights() {
   const ok = await loadRemoteFlights();
-  if (ok) { renderDestinations(); renderVistaMareCards(); renderFlightResults(); updateAdminStats(); }
+  if (ok) { renderDestinations(); renderVistaMareCards(); renderFlightResults(); }
 }
