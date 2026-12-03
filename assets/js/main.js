@@ -33,30 +33,6 @@ function resetIdleTimer() {
 }
 ["click", "keydown", "mousemove"].forEach(evt => document.addEventListener(evt, resetIdleTimer));
 
-// Drag & Drop support for Excel
-const dropZone = document.getElementById("dropZone");
-if (dropZone) {
-  dropZone.addEventListener("dragover", e => {
-    e.preventDefault();
-    dropZone.classList.add("border-amber-400");
-  });
-  dropZone.addEventListener("dragleave", () => {
-    dropZone.classList.remove("border-amber-400");
-  });
-  dropZone.addEventListener("drop", e => {
-    e.preventDefault();
-    dropZone.classList.remove("border-amber-400");
-    if (e.dataTransfer.files.length) {
-      const dt = new DataTransfer();
-      dt.items.add(e.dataTransfer.files[0]);
-      const fileInput = document.getElementById("excelFileInput");
-      fileInput.files = dt.files;
-      handleExcelFile({ target: fileInput });
-    }
-  });
-}
-
-
 function notifyParentHeight() {
   try {
     if (window.parent && window.parent !== window) {
