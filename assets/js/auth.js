@@ -54,27 +54,23 @@ async function applySupabaseSession(user) {
     state.bookings = [];
     state.users = [];
     document.getElementById("myBookingsSection")?.classList.add("hidden");
-    document.getElementById("adminSection")?.classList.add("hidden");
     renderAuthHeader();
     return;
   }
 
   const profile = await loadSupabaseProfile(user);
+
+  // The public website is customer-only. Staff and administrators must use KTA-ADMIN.
+  if (profile.role !== "customer") {
+    await window.ktaSupabase.auth.signOut();
+    state.currentUser = null;
+    renderAuthHeader();
+    showAuthError("Staff and administrator access is available through KTA-ADMIN.");
+    return;
+  }
+
   state.currentUser = profile;
   renderAuthHeader();
-  if (typeof updateAdminStats === "function") updateAdminStats();
-
-  if (profile.role === "admin" || profile.role === "agent") {
-    const adminSection = document.getElementById("adminSection");
-    if (adminSection) adminSection.classList.remove("hidden");
-    if (typeof configureStaffWorkspace === "function") configureStaffWorkspace();
-    if (profile.role === "admin" && typeof loadAdminFlights === "function") {
-      loadAdminFlights().catch(err => console.error("Unable to load admin flight catalogue:", err));
-    }
-    if (typeof refreshStaffData === "function") refreshStaffData();
-  } else {
-    document.getElementById("adminSection")?.classList.add("hidden");
-  }
 }
 
 async function handleLoginSubmit(e) {
@@ -154,20 +150,14 @@ function renderAuthHeader() {
   if (!state.currentUser) {
     area.innerHTML = `
       <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition">Login</button>
-      <button onclick="openAuthModal('agent')" class="hidden sm:inline-block px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition">Agent Login</button>
     `;
     return;
   }
 
-  const isAdmin = state.currentUser.role === "admin";
-  const isStaff = isAdmin || state.currentUser.role === "agent";
   area.innerHTML = `
     <div class="flex items-center gap-2">
-      ${isAdmin ? `<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase">ADMIN</span>` : ""}
-      ${!isAdmin && isStaff ? `<span class="px-2 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-extrabold uppercase">AGENT</span>` : ""}
       <span class="text-xs font-semibold text-sky-200 hidden sm:inline">${escapeHTML(state.currentUser.firstName)}</span>
       <button onclick="openMyBookings()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition">My Bookings</button>
-      ${isStaff ? `<button onclick="document.getElementById('adminSection').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">${isAdmin ? "Admin Panel" : "Staff Workspace"}</button>` : ""}
       <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">Logout</button>
     </div>
   `;
