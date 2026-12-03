@@ -18,7 +18,6 @@ function setCurrency(curr) {
   renderDestinations();
   renderVistaMareCards();
   renderFlightResults();
-  updateAdminStats();
   if (state.selectedFlight) {
     renderOrderSummary("summaryStep2");
     renderOrderSummary("summaryStep3");
