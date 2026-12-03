@@ -4,12 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com https://cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdn.tailwindcss.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://images.unsplash.com https://images.pexels.com https://vistamarecyprus.com data: blob:; connect-src 'self' https://aprljdufrfvgvetxfttd.supabase.co; frame-src 'self' https://directng.tranzila.com https://direct.tranzila.com; object-src 'none'; base-uri 'self'; form-action 'self' https://directng.tranzila.com https://direct.tranzila.com;" />
-  <title>K.T.A International | Flight Options & Travel Services</title>
+  <title>Flights from Tel Aviv to Greece & Cyprus | K.T.A International</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="icon" type="image/png" href="assets/images/logo.png" />
   <link rel="manifest" href="site.webmanifest" />
-  <meta name="description" content="Explore flight options from Tel Aviv to Greece and Cyprus, charter coordination, and selected accommodation with K.T.A International." />
+  <meta name="description" content="Explore available flights from Tel Aviv to Greece and Cyprus, request charter coordination and discover selected travel services with K.T.A International." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://ktai1997.github.io/KTA-WEBSITE/" />
+  <meta name="theme-color" content="#0b1936" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="K.T.A International" />
+  <meta property="og:title" content="Flights from Tel Aviv to Greece & Cyprus | K.T.A International" />
+  <meta property="og:description" content="Explore available flight options, charter coordination and selected travel services with K.T.A International." />
+  <meta property="og:url" content="https://ktai1997.github.io/KTA-WEBSITE/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="K.T.A International | Flights to Greece & Cyprus" />
+  <meta name="twitter:description" content="Explore available flight options, charter coordination and selected travel services." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -200,7 +211,7 @@
               <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Depart</label>
               <div class="relative">
                 <input id="searchDepart" type="date" aria-label="Departure date picker" tabindex="-1" class="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 opacity-0 cursor-pointer z-20" />
-                <input id="searchDepartDisplay" type="text" inputmode="numeric" placeholder="GG/AA/YYYY" autocomplete="off" onclick="openSearchDatePicker('searchDepart')" required class="w-full cursor-pointer px-3 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <input id="searchDepartDisplay" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" autocomplete="off" onclick="openSearchDatePicker('searchDepart')" required class="w-full cursor-pointer px-3 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
                 <button type="button" onclick="openSearchDatePicker('searchDepart')" aria-label="Choose departure date" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-sky-600">▦</button>
               </div>
             </div>
@@ -223,21 +234,21 @@
                 <div class="text-[11px] text-slate-500">12+ yrs</div>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="changePax('adults', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">-</button>
+                <button type="button" onclick="changePax('adults', -1)" aria-label="Decrease adult passengers" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">-</button>
                 <span id="paxAdults" class="font-bold text-sm w-4 text-center">1</span>
-                <button type="button" onclick="changePax('adults', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                <button type="button" onclick="changePax('adults', 1)" aria-label="Increase adult passengers" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
               </div>
             </div>
 
             <div class="flex items-center justify-between px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50">
               <div>
-                <div class="text-xs font-bold text-slate-800">Kids</div>
+                <div class="text-xs font-bold text-slate-800">Children</div>
                 <div class="text-[11px] text-slate-500">Age 2–11</div>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="changePax('kids', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">-</button>
+                <button type="button" onclick="changePax('kids', -1)" aria-label="Decrease child passengers" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">-</button>
                 <span id="paxKids" class="font-bold text-sm w-4 text-center">0</span>
-                <button type="button" onclick="changePax('kids', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                <button type="button" onclick="changePax('kids', 1)" aria-label="Increase child passengers" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
               </div>
             </div>
 
@@ -247,9 +258,9 @@
                 <div class="text-[11px] text-slate-500">On lap</div>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="changePax('infants', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">-</button>
+                <button type="button" onclick="changePax('infants', -1)" aria-label="Decrease infant passengers" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">-</button>
                 <span id="paxInfants" class="font-bold text-sm w-4 text-center">0</span>
-                <button type="button" onclick="changePax('infants', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                <button type="button" onclick="changePax('infants', 1)" aria-label="Increase infant passengers" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
               </div>
             </div>
 
