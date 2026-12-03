@@ -44,6 +44,10 @@ function renderBookingReviewSection(booking, review) {
         <label class="mt-3 block text-xs font-bold text-slate-600">Your review
           <textarea id="reviewText-${id}" rows="4" minlength="10" maxlength="1200" placeholder="Tell us about your booking and travel experience (10–1,200 characters)." class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800"></textarea>
         </label>
+        <label class="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-600">
+          <input id="reviewConsent-${id}" type="checkbox" required class="mt-1 h-4 w-4 shrink-0 accent-sky-700" />
+          <span>I agree that K.T.A may publish this review and the display name above on its website after moderation. I understand that I must not include sensitive personal information.</span>
+        </label>
         <div class="mt-3 flex flex-wrap items-center gap-3">
           <button type="button" onclick="submitCustomerReview('${id}')" class="rounded-xl bg-[#0b1936] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-sky-800">Submit review</button>
           <span id="reviewMessage-${id}" class="text-xs text-slate-500" role="status" aria-live="polite"></span>
@@ -58,13 +62,15 @@ async function submitCustomerReview(bookingId) {
   const displayName = (document.getElementById("reviewName-" + bookingId)?.value || "").trim();
   const rating = Number(document.getElementById("reviewRating-" + bookingId)?.value || 5);
   const reviewText = (document.getElementById("reviewText-" + bookingId)?.value || "").trim();
+  const publicationConsent = document.getElementById("reviewConsent-" + bookingId)?.checked === true;
   if (!client || !state.currentUser) { if (message) message.textContent = "Please sign in to submit a review."; return; }
   if (displayName.length < 2 || displayName.length > 60) { if (message) message.textContent = "Please enter a display name between 2 and 60 characters."; return; }
   if (reviewText.length < 10 || reviewText.length > 1200) { if (message) message.textContent = "Your review must be between 10 and 1,200 characters."; return; }
+  if (!publicationConsent) { if (message) message.textContent = "Please agree to publication of your review before submitting."; return; }
 
   if (message) message.textContent = "Submitting your review…";
   const { error } = await client.rpc("submit_customer_review", {
-    p_booking_id: bookingId, p_rating: rating, p_review_text: reviewText, p_display_name: displayName
+    p_booking_id: bookingId, p_rating: rating, p_review_text: reviewText, p_display_name: displayName, p_publication_consent: true
   });
   if (error) {
     console.error("Customer review submission failed:", error);
