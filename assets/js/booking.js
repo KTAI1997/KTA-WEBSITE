@@ -359,7 +359,7 @@ function renderVistaMareCards() {
     <div class="bg-white text-slate-900 rounded-2xl overflow-hidden shadow-lg flex flex-col justify-between">
       <div>
         <div class="h-40 relative bg-slate-200">
-          <img src="${escapeHTML(u.img)}" alt="${escapeHTML(u.name)}" onerror="this.onerror=null;this.src=FALLBACK_RESORT_IMG;" class="w-full h-full object-cover" />
+          <img src="${escapeHTML(u.img)}" alt="${escapeHTML(u.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_RESORT_IMG;" class="w-full h-full object-cover" />
           <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-teal-900/90 text-teal-200 text-[10px] font-bold">
             ${escapeHTML(u.capacity)}
           </span>
