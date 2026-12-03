@@ -116,7 +116,16 @@ async function openMyBookings() {
       .order("created_at", { ascending: false });
     if (!requestError) requests = requestRows || [];
   }
-  renderMyBookings(bookings, requests);
+  let reviews = [];
+  if (bookings.length) {
+    const { data: reviewRows, error: reviewError } = await window.ktaSupabase
+      .from("customer_reviews")
+      .select("id, booking_id, status, created_at")
+      .eq("user_id", state.currentUser.id)
+      .in("booking_id", bookings.map(b => b.id));
+    if (!reviewError) reviews = reviewRows || [];
+  }
+  renderMyBookings(bookings, requests, reviews);
 }
 
 function closeMyBookings() {
@@ -136,7 +145,7 @@ function formatBookingDate(value) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : (value || "—");
 }
 
-function renderMyBookings(list, requests = []) {
+function renderMyBookings(list, requests = [], reviews = []) {
   const box = document.getElementById("myBookingsList");
   if (!list.length) {
     box.innerHTML = '<div class="text-sm text-slate-500">You have no bookings yet.</div>';
@@ -149,6 +158,8 @@ function renderMyBookings(list, requests = []) {
     const passengers = Array.isArray(b.passengers) ? b.passengers : [];
     const ref = escapeHTML(String(b.id || "").slice(0, 8).toUpperCase());
     const confirmed = b.status === "confirmed";
+    const customerReview = reviews.find(r => r.booking_id === b.id) || null;
+    const customerReviewHtml = renderBookingReviewSection(b, customerReview);
     const paymentLabel = b.payment?.reported
       ? "Payment reported — awaiting K.T.A verification"
       : b.payment?.started
@@ -238,6 +249,7 @@ function renderMyBookings(list, requests = []) {
             <p class="text-[11px] text-slate-500">Reservation requested: ${escapeHTML(b.createdAt || "—")}. A booking reference is not a boarding pass. Ticket and payment details are shown only when recorded and confirmed by K.T.A.</p>
           </div>
         </details>
+        ${customerReviewHtml}
         <section class="border-t border-slate-100 p-5">
           <h4 class="text-sm font-extrabold text-slate-900">Need to change or cancel this booking?</h4>
           <p class="mt-1 text-xs text-slate-500">Send a request to K.T.A. Your booking will not change or cancel automatically.</p>
