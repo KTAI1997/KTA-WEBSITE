@@ -672,6 +672,18 @@
     <div id="destinationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </section>
 
+  <!-- Verified customer reviews (hidden until the first approved review is available) -->
+  <section id="customerReviewsSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16" aria-labelledby="customerReviewsHeading">
+    <div class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="text-xs font-extrabold uppercase tracking-[.18em] text-sky-700">Real customer experiences</p>
+        <h2 id="customerReviewsHeading" class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0b1936]">What Our Customers Say</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Reviews are published only after moderation and are linked to completed K.T.A bookings.</p>
+      </div>
+      <div id="customerReviewsList" class="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite"></div>
+    </div>
+  </section>
+
   <!-- Trust, Partner Verification & Frequently Asked Questions -->
   <section id="trustFaqSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
     <div class="bg-white rounded-3xl shadow-lg border border-slate-100 p-6 sm:p-9 space-y-8">
@@ -730,18 +742,6 @@
   </section>
 
   <!-- Footer -->
-  <!-- Verified customer reviews (hidden until the first approved review is available) -->
-  <section id="customerReviewsSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16" aria-labelledby="customerReviewsHeading">
-    <div class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-      <div class="mx-auto max-w-2xl text-center">
-        <p class="text-xs font-extrabold uppercase tracking-[.18em] text-sky-700">Real customer experiences</p>
-        <h2 id="customerReviewsHeading" class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0b1936]">What Our Customers Say</h2>
-        <p class="mt-2 text-sm leading-6 text-slate-600">Reviews are published only after moderation and are linked to completed K.T.A bookings.</p>
-      </div>
-      <div id="customerReviewsList" class="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite"></div>
-    </div>
-  </section>
-
   <section id="myBookingsSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-14" aria-label="My bookings">
     <div class="bg-slate-50 border border-slate-200 rounded-3xl p-6">
       <div class="flex items-center justify-between mb-4">
