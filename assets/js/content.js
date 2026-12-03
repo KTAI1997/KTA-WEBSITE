@@ -7,7 +7,7 @@ function renderDestinations() {
   grid.innerHTML = DESTINATIONS.map(destination => `
     <article class="destination-card group bg-white rounded-3xl overflow-hidden border border-slate-200/80 flex flex-col">
       <div class="destination-card__image relative overflow-hidden">
-        <img src="${escapeHTML(destination.img)}" alt="${escapeHTML(destination.name)}" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_DEST_IMG;" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <img src="${escapeHTML(destination.img)}" alt="${escapeHTML(destination.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_DEST_IMG;" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div class="destination-card__image-shade absolute inset-0"></div>
         <span class="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-[10px] font-extrabold uppercase tracking-wider">
           ${escapeHTML(destination.title)}
