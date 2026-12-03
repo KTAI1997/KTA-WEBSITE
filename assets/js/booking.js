@@ -120,6 +120,11 @@ function scrollToVistaMare() {
 }
 
 function quickSelectDestination(code) {
+  state.searchLeg = "outbound";
+  state.selectedFlight = null;
+  state.selectedReturnFlight = null;
+  state.selectedSeats = [];
+  state.selectedReturnSeats = [];
   switchSearchTab("book");
   document.getElementById("searchFrom").value = "TLV";
   document.getElementById("searchTo").value = code;
@@ -130,6 +135,11 @@ function quickSelectDestination(code) {
 }
 
 function resetHome() {
+  state.searchLeg = "outbound";
+  state.selectedFlight = null;
+  state.selectedReturnFlight = null;
+  state.selectedSeats = [];
+  state.selectedReturnSeats = [];
   setFlowStep(1);
   document.getElementById("searchFrom").value = "TLV";
   document.getElementById("searchTo").value = "LCA";
@@ -803,7 +813,7 @@ function renderOrderSummary(targetId) {
         <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-800">${i + 1}. ${escapeHTML([p.firstName, p.lastName].filter(Boolean).join(" "))}</div>
-            <div class="text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}${state.selectedSeats?.find(s => s.passengerIndex === i) ? ` • Seat ${escapeHTML(state.selectedSeats.find(s => s.passengerIndex === i).seatNumber)}` : ""}</div>
+            <div class="text-[11px] text-slate-500">${escapeHTML(p.type || "Passenger")}${state.selectedSeats?.find(s => s.passengerIndex === i) ? ` • Outbound seat ${escapeHTML(state.selectedSeats.find(s => s.passengerIndex === i).seatNumber)}` : ""}${state.selectedReturnSeats?.find(s => s.passengerIndex === i) ? ` • Return seat ${escapeHTML(state.selectedReturnSeats.find(s => s.passengerIndex === i).seatNumber)}` : ""}</div>
           </div>
           <div class="text-[11px] font-mono text-slate-500 break-all text-right">${escapeHTML(p.doc || "")}</div>
         </div>`).join("")
@@ -1150,6 +1160,10 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
             <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Flight</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.flightNo || "—")}</p></div>
             <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Route</p><p class="mt-1 text-sm font-bold text-slate-800">${escapeHTML(flight.from || "—")} → ${escapeHTML(flight.to || "—")}</p></div>
             <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Travel date</p><p class="mt-1 text-sm font-bold text-slate-800">${escapeHTML(departDate)}</p></div>
+            ${found.returnFlight ? `
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Return flight</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(found.returnFlight.flightNo || "—")}</p></div>
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Return route</p><p class="mt-1 text-sm font-bold text-slate-800">${escapeHTML(found.returnFlight.from || "—")} → ${escapeHTML(found.returnFlight.to || "—")}</p></div>
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Return date</p><p class="mt-1 text-sm font-bold text-slate-800">${escapeHTML(formatFlightDate(found.returnDate))}</p></div>` : ""}
             <div class="sm:col-span-2"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Passenger(s)</p><p class="mt-1 text-sm font-bold text-slate-800">${passengerNames || "—"}</p></div>
           </div>
           <p class="text-xs leading-5 text-slate-500">This reference is not an airline ticket or boarding pass. You will receive ticket details after the booking is verified and confirmed.</p>
@@ -1214,6 +1228,33 @@ function renderPNRResult(pnr, lastName, customerBookings = []) {
             <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cabin</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(flight.cabin || "—")}</p></div>
           </div>
         </div>
+
+        ${found.returnFlight ? `
+          <div class="border-t border-slate-200 py-6">
+            <p class="mb-4 text-[10px] font-extrabold uppercase tracking-widest text-sky-700">Return flight</p>
+            <div class="flight-route flight-route--confirmation" aria-label="Confirmed return flight route">
+              <div class="flight-route__point">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">From</span>
+                <span class="flight-route__airport flight-route__airport--large">${escapeHTML(found.returnFlight.from || "—")}</span>
+                <span class="flight-route__time">${escapeHTML(found.returnFlight.depTime || "Time pending")}</span>
+              </div>
+              <div class="flight-route__track">
+                <span class="flight-route__duration">${escapeHTML(found.returnFlight.duration || "Return journey")}</span>
+                <span class="flight-route__line" aria-hidden="true"></span>
+              </div>
+              <div class="flight-route__point flight-route__point--arrival">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">To</span>
+                <span class="flight-route__airport flight-route__airport--large">${escapeHTML(found.returnFlight.to || "—")}</span>
+                <span class="flight-route__time">${escapeHTML(found.returnFlight.arrTime || "Time pending")}</span>
+              </div>
+            </div>
+            <div class="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-sky-50 p-4 sm:grid-cols-4">
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Travel date</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(formatFlightDate(found.returnDate))}</p></div>
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Flight number</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(found.returnFlight.flightNo || "—")}</p></div>
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Airline</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(found.returnFlight.airline || "—")}</p></div>
+              <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cabin</p><p class="mt-1 text-sm font-extrabold text-slate-900">${escapeHTML(found.returnFlight.cabin || "—")}</p></div>
+            </div>
+          </div>` : ""}
 
         <div class="border-t border-slate-200 pt-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
