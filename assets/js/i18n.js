@@ -202,7 +202,7 @@
   }
 
   function skipNode(el) {
-    return el.closest && el.closest("#adminSection, #infoModal, script, style, noscript");
+    return el.closest && el.closest("#infoModal, script, style, noscript");
   }
 
   function translateText(node) {
