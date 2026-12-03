@@ -52,12 +52,18 @@ function openSearchDatePicker(id) {
 }
 
 function initDates() {
-  const today = new Date();
-  const dep = new Date(today.getTime() + 7 * 86400000);
-  const ret = new Date(today.getTime() + 14 * 86400000);
-  const depIso = dep.toISOString().split("T")[0];
+  const dep = new Date();
+  dep.setDate(dep.getDate() + 7);
+  const ret = new Date(dep);
+  ret.setDate(ret.getDate() + 7);
+  const toLocalISO = date => [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+  const depIso = toLocalISO(dep);
   document.getElementById("searchDepart").value = depIso;
-  document.getElementById("searchReturn").value = ret.toISOString().split("T")[0];
+  document.getElementById("searchReturn").value = toLocalISO(ret);
   document.getElementById("searchDepartDisplay").value = formatSearchDateDisplay(depIso);
   document.getElementById("searchReturnDisplay").value = formatSearchDateDisplay(document.getElementById("searchReturn").value);
   ["searchDepart", "searchReturn"].forEach((id) => {
@@ -173,6 +179,12 @@ async function handleSearchFlights(e) {
     }
     returnDisplay.setCustomValidity("");
     document.getElementById("searchReturn").value = returnIso;
+  }
+  const fromCode = document.getElementById("searchFrom").value;
+  const toCode = document.getElementById("searchTo").value;
+  if (toCode !== "ALL" && fromCode === toCode) {
+    alert("Please choose two different airports.");
+    return;
   }
   onRouteChange();
   setFlowStep(1);
