@@ -80,6 +80,5 @@ renderDestinations();
 renderVistaMareCards();
 renderFlightResults();
 renderAuthHeader();
-updateAdminStats();
 resetIdleTimer();
 refreshFlights();
