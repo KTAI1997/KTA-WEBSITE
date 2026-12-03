@@ -88,7 +88,11 @@ async function submitCustomerReview(bookingId) {
 async function loadPublicCustomerReviews() {
   const section = document.getElementById("customerReviewsSection");
   const list = document.getElementById("customerReviewsList");
-  if (!section || !list || !window.ktaSupabase) return;
+  if (!section || !list) return;
+  if (!window.ktaSupabase) {
+    if (window.KTA_DEMO_MODE === true && typeof window.renderDemoCustomerReviews === "function") window.renderDemoCustomerReviews();
+    return;
+  }
   const { data, error } = await window.ktaSupabase.rpc("get_published_customer_reviews", { p_limit: 6 });
   if (error || !Array.isArray(data) || data.length === 0) { if (window.KTA_DEMO_MODE === true && typeof window.renderDemoCustomerReviews === "function") window.renderDemoCustomerReviews(); else section.classList.add("hidden"); return; }
 
