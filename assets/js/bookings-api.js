@@ -5,6 +5,7 @@
 function bookingFromRow(r) {
   const snap = r.flight_snapshot || {};
   const { vistaStay, ...flight } = snap;
+  const returnSnap = r.return_flight_snapshot || null;
   return {
     id: r.id,
     pnr: r.pnr || String(r.id).slice(0, 8).toUpperCase(),
@@ -12,6 +13,9 @@ function bookingFromRow(r) {
     ticketNo: r.ticket_no || "",
     status: r.status,
     flight,
+    returnFlight: returnSnap,
+    returnDate: r.return_date || "",
+    tripType: returnSnap ? "roundtrip" : "oneway",
     vistaStay: vistaStay || null,
     departDate: r.depart_date || "",
     passengers: Array.isArray(r.passenger_data) ? r.passenger_data : [],
@@ -29,7 +33,7 @@ function bookingFromRow(r) {
   };
 }
 
-async function saveBookingRequest(selectedSeats = []) {
+async function saveBookingRequest(selectedSeats = [], selectedReturnSeats = []) {
   const client = window.ktaSupabase;
   if (!client) throw new Error("Service is temporarily unavailable.");
   const { data: sessionData } = await client.auth.getSession();
@@ -48,6 +52,10 @@ async function saveBookingRequest(selectedSeats = []) {
       transfer: Boolean(state.selectedVistaMare.transfer)
     } : null
   };
+  const returnSnapshot = state.selectedReturnFlight ? { ...state.selectedReturnFlight } : null;
+  const returnDate = returnSnapshot
+    ? (state.selectedReturnFlight.departureDate || document.getElementById("searchReturn")?.value || null)
+    : null;
   const departDate = state.selectedFlight.departureDate ||
     document.getElementById("searchDepart")?.value || null;
 
@@ -55,6 +63,8 @@ async function saveBookingRequest(selectedSeats = []) {
     user_id: user.id,
     status: "pending",
     flight_snapshot: snapshot,
+    return_flight_snapshot: returnSnapshot,
+    return_date: returnDate,
     passenger_data: state.passengers,
     contact_email: state.contact.email,
     contact_phone: state.contact.phone || null,
@@ -69,7 +79,10 @@ async function saveBookingRequest(selectedSeats = []) {
     p_contact_phone: state.contact.phone || "",
     p_depart_date: departDate,
     p_total_usd: totals.totalUSD,
-    p_seats: selectedSeats
+    p_seats: selectedSeats,
+    p_return_flight_snapshot: returnSnapshot,
+    p_return_date: returnDate,
+    p_return_seats: returnSnapshot ? selectedReturnSeats : []
   });
   if (error) throw new Error(error.message);
   return String(data);
@@ -161,6 +174,7 @@ function renderMyBookings(list, requests = []) {
               <p class="text-[10px] font-extrabold uppercase tracking-widest text-sky-700">K.T.A reservation</p>
               <h3 class="mt-1 text-lg font-extrabold text-slate-900">${escapeHTML(flight.from || "—")} <span class="text-sky-600">→</span> ${escapeHTML(flight.to || "—")}</h3>
               <p class="mt-1 text-xs font-semibold text-slate-500">${escapeHTML(flight.airline || "K.T.A")} · ${escapeHTML(flight.flightNo || "Flight details pending")}</p>
+              ${b.returnFlight ? `<p class="mt-2 text-sm font-extrabold text-sky-800">${escapeHTML(b.returnFlight.from || "—")} → ${escapeHTML(b.returnFlight.to || "—")}</p><p class="mt-1 text-xs font-semibold text-slate-500">Return · ${escapeHTML(b.returnFlight.flightNo || "Flight")} · ${escapeHTML(formatBookingDate(b.returnDate))}</p>` : ""}
             </div>
             <span class="rounded-full px-3 py-1.5 text-xs font-extrabold ${st.cls}">${escapeHTML(st.label)}</span>
           </div>
@@ -193,6 +207,18 @@ function renderMyBookings(list, requests = []) {
                 <div><span class="block text-[10px] text-slate-400">Travel date</span><strong>${escapeHTML(formatBookingDate(b.departDate))}</strong></div>
                 <div><span class="block text-[10px] text-slate-400">Duration</span><strong>${escapeHTML(flight.duration || "—")}</strong></div>
               </div>
+              ${b.returnFlight ? `
+                <div class="mt-3 rounded-xl border border-sky-100 bg-sky-50 p-3">
+                  <p class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">Return flight</p>
+                  <div class="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                    <div><span class="block text-[10px] text-slate-400">Route</span><strong>${escapeHTML(b.returnFlight.from || "—")} → ${escapeHTML(b.returnFlight.to || "—")}</strong></div>
+                    <div><span class="block text-[10px] text-slate-400">Flight</span><strong>${escapeHTML(b.returnFlight.flightNo || "—")}</strong></div>
+                    <div><span class="block text-[10px] text-slate-400">Travel date</span><strong>${escapeHTML(formatBookingDate(b.returnDate))}</strong></div>
+                    <div><span class="block text-[10px] text-slate-400">Departure</span><strong>${escapeHTML(b.returnFlight.depTime || "—")}</strong></div>
+                    <div><span class="block text-[10px] text-slate-400">Arrival</span><strong>${escapeHTML(b.returnFlight.arrTime || "—")}</strong></div>
+                    <div><span class="block text-[10px] text-slate-400">Airline</span><strong>${escapeHTML(b.returnFlight.airline || "—")}</strong></div>
+                  </div>
+                </div>` : ""}
             </section>
             <section>
               <h4 class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Passenger information</h4>
