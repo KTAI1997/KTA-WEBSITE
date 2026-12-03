@@ -2451,3 +2451,76 @@ footer a:hover, footer button:hover {
   color: #713f12 !important;
   opacity: 1 !important;
 }
+
+
+/* Homepage hero refinement — make the aircraft more visible while preserving brand contrast */
+.hero-bg {
+  background-color: #082b4c;
+  background-image:
+    linear-gradient(108deg,
+      rgba(5, 28, 52, .94) 0%,
+      rgba(0, 57, 101, .78) 43%,
+      rgba(0, 83, 139, .42) 76%,
+      rgba(0, 75, 130, .28) 100%),
+    url('https://images.pexels.com/photos/27821530/pexels-photo-27821530.jpeg?auto=compress&cs=tinysrgb&w=2000');
+  background-position: center 72%;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.hero-bg > div {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-bg > div > .max-w-3xl {
+  max-width: 52rem;
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.hero-bg h1 {
+  max-width: 49rem;
+  text-shadow: 0 3px 22px rgba(2, 12, 32, .34);
+}
+
+.hero-bg > div > .bg-white {
+  margin-top: .5rem;
+  backdrop-filter: blur(8px);
+}
+
+@media (min-width: 1024px) {
+  .hero-bg {
+    background-position: center 74%;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-bg {
+    background-image:
+      linear-gradient(180deg,
+        rgba(5, 28, 52, .82) 0%,
+        rgba(5, 42, 73, .88) 42%,
+        rgba(5, 42, 73, .96) 100%),
+      url('https://images.pexels.com/photos/27821530/pexels-photo-27821530.jpeg?auto=compress&cs=tinysrgb&w=2000');
+    background-position: center 68%;
+  }
+
+  .hero-bg > div > .max-w-3xl {
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-bg h1 {
+    font-size: clamp(2rem, 8vw, 3rem);
+    line-height: 1.12;
+  }
+
+  .hero-bg > div > .bg-white {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg {
+    scroll-behavior: auto;
+  }
+}
