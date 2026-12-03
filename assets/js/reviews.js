@@ -90,7 +90,7 @@ async function loadPublicCustomerReviews() {
   const list = document.getElementById("customerReviewsList");
   if (!section || !list || !window.ktaSupabase) return;
   const { data, error } = await window.ktaSupabase.rpc("get_published_customer_reviews", { p_limit: 6 });
-  if (error || !Array.isArray(data) || data.length === 0) { section.classList.add("hidden"); return; }
+  if (error || !Array.isArray(data) || data.length === 0) { if (window.KTA_DEMO_MODE === true && typeof window.renderDemoCustomerReviews === "function") window.renderDemoCustomerReviews(); else section.classList.add("hidden"); return; }
 
   list.innerHTML = data.map(review => {
     const rating = Math.max(1, Math.min(5, Number(review.rating) || 5));
