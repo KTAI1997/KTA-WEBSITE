@@ -985,7 +985,7 @@ async function goToPaymentStep(e) {
   const notice = document.getElementById("reservationNotice");
   if (state.lastSavedRequestKey !== requestKey) {
     try {
-      state.lastBookingId = await saveBookingRequest(state.selectedSeats);
+      state.lastBookingId = await saveBookingRequest(state.selectedSeats, state.selectedReturnSeats);
       state.lastSavedRef = state.lastBookingId.slice(0, 8).toUpperCase();
       state.lastSavedRequestKey = requestKey;
       // Notify K.T.A staff by e-mail (best effort, never blocks the customer).
