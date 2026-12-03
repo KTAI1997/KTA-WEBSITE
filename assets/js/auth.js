@@ -52,7 +52,6 @@ async function applySupabaseSession(user) {
   if (!user) {
     state.currentUser = null;
     state.bookings = [];
-    state.users = [];
     document.getElementById("myBookingsSection")?.classList.add("hidden");
     renderAuthHeader();
     return;
