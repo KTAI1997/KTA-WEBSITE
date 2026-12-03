@@ -149,12 +149,12 @@
           </div>
 
           <div id="tripTypeControls" class="flex items-center gap-4 text-xs sm:text-sm font-semibold">
-            <label class="inline-flex items-center gap-1.5 cursor-not-allowed text-slate-400" title="Return-trip booking is arranged by K.T.A support at present.">
-              <input type="radio" name="tripType" value="roundtrip" disabled class="accent-blue-600" />
-              Roundtrip — contact support
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="tripType" value="roundtrip" checked onchange="toggleReturnDate()" class="accent-blue-600" />
+              Round-trip
             </label>
             <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" name="tripType" value="oneway" checked onchange="toggleReturnDate()" class="accent-blue-600" />
+              <input type="radio" name="tripType" value="oneway" onchange="toggleReturnDate()" class="accent-blue-600" />
               One-way
             </label>
           </div>
@@ -215,6 +215,7 @@
             </div>
           </div>
 
+          <div id="searchLegNotice" class="rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-xs font-semibold text-sky-800" role="status" aria-live="polite">Choose your outbound and return flights.</div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 items-center">
             <div class="flex items-center justify-between px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50">
               <div>
@@ -405,6 +406,10 @@
                 <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-slate-300"></i> Occupied</span>
               </div>
               <div class="mt-4 rounded-xl bg-slate-50 p-3 sm:p-4">
+                <label for="seatLegSelect" class="mb-2 block text-xs font-bold text-slate-700">Flight leg</label>
+                <select id="seatLegSelect" onchange="switchSeatLeg(this.value)" class="mb-4 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold">
+                  <option value="outbound">Outbound flight</option>
+                </select>
                 <label for="seatPassengerSelect" class="mb-2 block text-xs font-bold text-slate-700">Passenger</label>
                 <select id="seatPassengerSelect" onchange="renderSeatMap()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold"></select>
                 <div id="seatMapContainer" class="mt-5"></div>
