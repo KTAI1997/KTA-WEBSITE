@@ -156,6 +156,14 @@ async function handleSearchFlights(e) {
     return;
   }
   departDisplay.setCustomValidity("");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const departureDate = new Date(departIso + "T00:00:00");
+  if (Number.isNaN(departureDate.getTime()) || departureDate < today) {
+    departDisplay.setCustomValidity("Departure date cannot be in the past.");
+    departDisplay.reportValidity();
+    return;
+  }
   document.getElementById("searchDepart").value = departIso;
   if (returnDisplay.value) {
     if (!returnIso) {
@@ -269,7 +277,7 @@ function renderFlightResults() {
     container.innerHTML = `
       <div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50">
         <div class="text-base font-bold text-slate-800">No flights match your current search or filter criteria.</div>
-        <p class="text-xs text-slate-500 mt-1">Try changing your route, resetting filters, or uploading flights via the Sami Admin Excel panel.</p>
+        <p class="text-xs text-slate-500 mt-1">Try another travel date or route, or contact K.T.A for assistance.</p>
       </div>`;
     return;
   }
@@ -423,9 +431,8 @@ function selectFlightForBooking(flightId, keepVistaSelection = false) {
     ...catalogueFlight,
     departureDate: selectedDate,
     inventoryInstanceId: inventory.id,
-    seatsAvailable: Number(inventory.seats_available),
-    seatsTotal: Number(inventory.cabin_capacity || 180),
-    seatsAvailable: Number(inventory.seats_available || 0)
+    seatsAvailable: Number(inventory.seats_available || 0),
+    seatsTotal: Number(inventory.cabin_capacity || 180)
   };
   state.selectedSeats = [];
   state.occupiedSeats = [];
