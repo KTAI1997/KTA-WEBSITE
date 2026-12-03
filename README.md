@@ -21,12 +21,13 @@ kta-website/
 │       ├── store.js        מצב ושמירה מקומית / State & storage
 │       ├── booking.js      חיפוש, הזמנה, תשלום, כרטיס עלייה / Booking flow
 │       ├── auth.js         התחברות והרשמה / Login & signup
-│       ├── admin.js        פאנל ניהול / Admin console
 │       ├── content.js      יעדים וחלונות מידע / Destinations & modals
 │       ├── db.js           חיבור עתידי למסד נתונים / Database adapter
 │       └── main.js         הפעלת האתר / Boot
 └── .github/workflows/deploy.yml   העלאה אוטומטית ל-GitHub Pages
 ```
+
+**Administration:** All staff and administrator operations are managed exclusively in [KTA-ADMIN](https://ktaadmin.vercel.app/). This public website is for customers only.
 
 סדר טעינת קבצי ה-JS ב-index.html חשוב - לא לשנות אותו.
 The JS load order in index.html matters - keep it as is.
