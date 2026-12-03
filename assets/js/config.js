@@ -62,7 +62,6 @@ const DESTINATIONS = [
     code: "LCA",
     title: "LARNACA + VISTA MARE",
     name: "Larnaca",
-    fromPriceUSD: 140,
     img: "https://images.pexels.com/photos/36725370/pexels-photo-36725370.jpeg?auto=compress&cs=tinysrgb&w=1400",
     desc: "Discover Cyprus at your own pace, from the Larnaca waterfront to the island’s eastern coast. You can also explore a selected stay at Vista Mare in Yeni İskele."
   },
@@ -70,7 +69,6 @@ const DESTINATIONS = [
     code: "ATH",
     title: "ATHENS",
     name: "Athens",
-    fromPriceUSD: 185,
     img: "https://images.pexels.com/photos/17313270/pexels-photo-17313270.jpeg?auto=compress&cs=tinysrgb&w=1400",
     desc: "Discover the heritage and energy of Greece’s capital, from the Acropolis and historic districts to its contemporary dining and culture."
   },
@@ -78,7 +76,6 @@ const DESTINATIONS = [
     code: "SKG",
     title: "THESSALONIKI",
     name: "Thessaloniki",
-    fromPriceUSD: 195,
     img: "https://images.pexels.com/photos/37845027/pexels-photo-37845027.jpeg?auto=compress&cs=tinysrgb&w=1400",
     desc: "Experience Thessaloniki’s lively waterfront, Byzantine heritage, welcoming neighbourhoods and celebrated local cuisine."
   },
@@ -86,7 +83,6 @@ const DESTINATIONS = [
     code: "HER",
     title: "HERAKLION",
     name: "Heraklion",
-    fromPriceUSD: 215,
     img: "https://images.pexels.com/photos/36789371/pexels-photo-36789371.jpeg?auto=compress&cs=tinysrgb&w=1400",
     desc: "Discover Heraklion, the gateway to Crete’s Minoan heritage, distinctive cuisine and varied coastal landscapes."
   },
@@ -94,7 +90,6 @@ const DESTINATIONS = [
     code: "RHO",
     title: "RHODES",
     name: "Rhodes",
-    fromPriceUSD: 205,
     img: "https://images.pexels.com/photos/31096100/pexels-photo-31096100.jpeg?auto=compress&cs=tinysrgb&w=1400",
     desc: "Explore Rhodes’ medieval Old Town, scenic coastline and relaxed island atmosphere."
   },
@@ -102,7 +97,6 @@ const DESTINATIONS = [
     code: "PFO",
     title: "PAPHOS",
     name: "Paphos",
-    fromPriceUSD: 230,
     img: "https://images.pexels.com/photos/30563627/pexels-photo-30563627.jpeg?auto=compress&cs=tinysrgb&w=1400",
     desc: "Discover Paphos on Cyprus’s southwest coast, with its archaeological heritage, picturesque harbour and Mediterranean beaches."
   }
