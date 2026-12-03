@@ -52,6 +52,7 @@ observer.observe(document.body, { childList: true, subtree: true, attributes: tr
 
 // Boot
 initDates();
+toggleReturnDate();
 renderDestinations();
 renderVistaMareCards();
 renderFlightResults();
