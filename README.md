@@ -58,8 +58,8 @@ GitHub Actions deploys the repository to GitHub Pages on pushes to `main`. Check
 
 ## Customer booking scope
 
-- The current self-service booking flow supports **one-way flights**.
-- Return-trip requests must be arranged with K.T.A support until outbound and inbound sectors are both represented and validated by the booking backend.
+- Self-service booking supports **one-way and round-trip flights** when active outbound and return schedules and inventory are published in Supabase.
+- A round-trip is stored as one booking with two separately validated flight sectors, two seat reservations and one combined payment.
 - Customers must sign in to submit a reservation request and view their own bookings.
 - A reservation request reference is not an airline PNR, e-ticket or boarding pass.
 - An e-ticket number is displayed only when one has actually been recorded.
