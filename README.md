@@ -1,53 +1,73 @@
-# K.T.A International - ktair.net
+# K.T.A International — Customer Website
 
-אתר הזמנת טיסות מתל אביב ליוון וקפריסין, כולל שילוב Vista Mare ותשלום Tranzila.
-Flight booking website: Tel Aviv to Greece & Cyprus, with Vista Mare stays and Tranzila checkout.
+K.T.A International's public customer website for flight discovery, one-way reservation requests, passenger details, secure payment initiation and customer booking access.
 
-## מבנה התיקיות / Folder structure
+**Live customer website:** https://ktai1997.github.io/KTA-WEBSITE/  
+**Administration:** https://ktaadmin.vercel.app/ — all staff and administrator workflows are managed separately in KTA-ADMIN.
 
-```
-kta-website/
-├── index.html              דף האתר הראשי / Main page
-├── 404.html                דף שגיאה / Not-found page
-├── robots.txt              הנחיות למנועי חיפוש / Search engines
-├── sitemap.xml             מפת אתר / Sitemap
-├── site.webmanifest        הגדרות אפליקציה / App manifest
-├── assets/
-│   ├── css/styles.css      עיצוב / Styles
-│   ├── images/logo.png     לוגו / Logo
-│   └── js/
-│       ├── config.js       נתונים: טיסות, יעדים, חדרים / Static data
-│       ├── utils.js        פונקציות אבטחה / Security helpers
-│       ├── store.js        מצב ושמירה מקומית / State & storage
-│       ├── booking.js      חיפוש, הזמנה, תשלום, כרטיס עלייה / Booking flow
-│       ├── auth.js         התחברות והרשמה / Login & signup
-│       ├── content.js      יעדים וחלונות מידע / Destinations & modals
-│       ├── db.js           חיבור עתידי למסד נתונים / Database adapter
-│       └── main.js         הפעלת האתר / Boot
-└── .github/workflows/deploy.yml   העלאה אוטומטית ל-GitHub Pages
-```
+## Architecture
 
-**Administration:** All staff and administrator operations are managed exclusively in [KTA-ADMIN](https://ktaadmin.vercel.app/). This public website is for customers only.
+- Static customer interface hosted on GitHub Pages.
+- Supabase Auth for customer accounts.
+- Supabase database and Row Level Security for flight inventory, reservations and customer-owned booking data.
+- Supabase Edge Functions for server-side booking/payment operations and notification handling.
+- Tranzila hosted checkout; payment confirmation is verified server-to-server before staff confirmation.
+- No administrator interface, staff data tools or privileged service keys belong in this public repository.
 
-סדר טעינת קבצי ה-JS ב-index.html חשוב - לא לשנות אותו.
-The JS load order in index.html matters - keep it as is.
-
-## הרצה מקומית / Run locally
+## Project structure
 
 ```
+index.html
+404.html
+robots.txt
+sitemap.xml
+site.webmanifest
+assets/
+  css/styles.css
+  images/logo.png
+  js/
+    config.js
+    utils.js
+    store.js
+    booking.js
+    auth.js
+    content.js
+    flights-api.js
+    bookings-api.js
+    i18n.js
+    supabase-client.js
+.github/workflows/deploy.yml
+supabase/migrations/
+```
+
+Keep the script order at the end of `index.html` intact unless dependencies are reviewed.
+
+## Local preview
+
+Run from the repository root:
+
+```bash
 python3 -m http.server 8000
 ```
-ואז לפתוח / then open: http://localhost:8000
 
-## העלאה לאוויר / Deploy
+Then open http://localhost:8000.
 
-**GitHub Pages:** Settings > Pages > Source: GitHub Actions. כל push ל-main מעלה את האתר אוטומטית.
-לדומיין ktair.net: להוסיף קובץ `CNAME` עם השורה `ktair.net` ולהגדיר DNS אצל רשם הדומיין.
+## Deployment
 
-**Netlify / Vercel:** לחבר את ה-repository, בלי build command, תיקיית פרסום: `/`.
+GitHub Actions deploys the repository to GitHub Pages on pushes to `main`. Check the **Deploy to GitHub Pages** workflow before announcing a release.
 
-## לפני עלייה לאוויר / Before going live
+## Customer booking scope
 
-- התשלום כרגע **מדומה** - בלי `endpoint` של שרת, האתר מאשר כל כרטיס ומנפיק PNR. יש לחבר את Tranzila דרך iframe מאובטח של Tranzila או שרת backend.
-- ההתחברות והנתונים נשמרים בדפדפן בלבד (localStorage). סיסמת המנהל כתובה בקוד (`config.js`) - יש להחליף ולהעביר לשרת אמיתי (למשל Supabase Auth).
-- Tailwind נטען מ-CDN - מתאים לאתר קטן; לביצועים מקסימליים אפשר בעתיד לבנות קובץ CSS מקומי.
+- The current self-service booking flow supports **one-way flights**.
+- Return-trip requests must be arranged with K.T.A support until outbound and inbound sectors are both represented and validated by the booking backend.
+- Customers must sign in to submit a reservation request and view their own bookings.
+- A reservation request reference is not an airline PNR, e-ticket or boarding pass.
+- An e-ticket number is displayed only when one has actually been recorded.
+
+## Payments and production readiness
+
+The browser never contains Tranzila application secrets or a service-role key. Checkout is initiated through the Supabase Edge Function and the server calculates the payable amount. The Tranzila notification endpoint independently verifies transaction details before marking a payment as reported. Staff confirmation remains a separate operation.
+
+A successful GitHub Pages deployment does **not** prove that a live payment or the full customer booking journey has been tested. Before accepting public live payments, complete a controlled end-to-end test using the provider's approved test setup or a specifically authorized low-value transaction, and verify the booking, payment notification, staff confirmation and customer-visible status.
+
+See [PAYMENTS.md](PAYMENTS.md) for the operational payment checklist.
