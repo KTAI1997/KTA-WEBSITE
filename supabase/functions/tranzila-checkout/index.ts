@@ -116,6 +116,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const { error: updateError } = await admin.from("bookings").update({
+    payment_method: "card",
+    payment_status: "pending",
+    payment_verified_at: null,
+    payment_verified_by: null,
     payment_currency: currency,
     payment_amount: sum,
     payment_started_at: new Date().toISOString(),
