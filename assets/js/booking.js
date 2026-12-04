@@ -270,6 +270,7 @@ async function handleSearchFlights(e) {
     const flightsLoaded = await loadRemoteFlights();
     if (!flightsLoaded) throw new Error("Flight catalogue could not be loaded.");
     await loadFlightInventoryForDate(departIso);
+    if (isRoundTrip) await loadFlightInventoryForDate(returnIso);
     renderFlightResults();
     updateSearchLegNotice();
   } catch (error) {
@@ -344,8 +345,36 @@ function formatFlightDate(dateValue) {
   });
 }
 
-function renderFlightResults() {
+function renderFlightResults(targetContainer) {
   const isReturnLeg = state.searchLeg === "return";
+  if (!targetContainer && state.tripType === "roundtrip" && state.selectedFlight) {
+    const container = document.getElementById("flightResultsList");
+    const outbound = state.selectedFlight;
+    const returnContainer = document.createElement("div");
+    renderFlightResults(returnContainer);
+    const outboundSummary =
+      '<section class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><h3 class="text-base font-extrabold text-slate-900">Outbound flight selected</h3>' +
+          '<p class="mt-1 text-xs text-slate-600">' + escapeHTML(outbound.from) + ' to ' + escapeHTML(outbound.to) + ' · ' + escapeHTML(formatFlightDate(outbound.departureDate)) + '</p></div>' +
+          '<span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Selected</span>' +
+        '</div>' +
+        '<div class="flex flex-wrap items-center justify-between gap-4">' +
+          '<div><div class="text-xs font-extrabold text-sky-700">' + escapeHTML(outbound.airline) + ' · ' + escapeHTML(outbound.flightNo) + '</div>' +
+          '<div class="mt-2 flex items-center gap-3 text-sm font-bold text-slate-900"><span>' + escapeHTML(outbound.depTime) + ' ' + escapeHTML(outbound.from) + '</span><span class="text-slate-400">→</span><span>' + escapeHTML(outbound.arrTime) + ' ' + escapeHTML(outbound.to) + '</span></div></div>' +
+          '<div class="text-right"><div class="text-[11px] text-slate-500">per passenger</div><div class="text-xl font-extrabold text-slate-900">' + formatMoney(outbound.priceUSD) + '</div></div>' +
+        '</div>' +
+      '</section>';
+    container.innerHTML = outboundSummary +
+      '<section class="mt-7 space-y-3" aria-labelledby="returnFlightsHeading">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><div>' +
+          '<h3 id="returnFlightsHeading" class="text-base font-extrabold text-slate-900">Choose your return flight</h3>' +
+          '<p class="mt-1 text-xs text-slate-500">' + escapeHTML(document.getElementById("searchTo").value) + ' to ' + escapeHTML(document.getElementById("searchFrom").value) + ' · ' + escapeHTML(formatFlightDate(document.getElementById("searchReturn").value)) + '</p>' +
+        '</div><span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">Step 2 of 2</span></div>' +
+        returnContainer.innerHTML +
+      '</section>';
+    return;
+  }
   const selectedDate = isReturnLeg
     ? document.getElementById("searchReturn").value
     : document.getElementById("searchDepart").value;
@@ -380,7 +409,7 @@ function renderFlightResults() {
   if (sortVal === "PRICE_DESC") list.sort((a, b) => b.priceUSD - a.priceUSD);
   if (sortVal === "DEP_ASC") list.sort((a, b) => getDepartureHour(a.depTime) - getDepartureHour(b.depTime));
 
-  const container = document.getElementById("flightResultsList");
+  const container = targetContainer || document.getElementById("flightResultsList");
   if (list.length === 0) {
     container.innerHTML = `
       <div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50">
@@ -565,14 +594,9 @@ async function selectFlightForBooking(flightId, keepVistaSelection = false) {
 
     if (state.tripType === "roundtrip") {
       state.searchLeg = "return";
-      try {
-        await loadFlightInventoryForDate(document.getElementById("searchReturn").value);
-        renderFlightResults();
-        updateSearchLegNotice();
-      } catch (error) {
-        console.error("Unable to load return inventory:", error);
-        alert("We could not check return-flight availability. Please try again.");
-      }
+      renderFlightResults();
+      updateSearchLegNotice();
+      document.getElementById("returnFlightsHeading")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
   }
