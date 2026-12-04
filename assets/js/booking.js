@@ -456,7 +456,7 @@ function renderVistaMareCards() {
       <div>
         <div class="h-40 relative bg-slate-200">
           <img src="${escapeHTML(u.img)}" alt="${escapeHTML(u.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_RESORT_IMG;" class="w-full h-full object-cover" />
-          <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-teal-900/90 text-teal-200 text-[10px] font-bold">
+          <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-sky-900/90 text-sky-200 text-[10px] font-bold">
             ${escapeHTML(u.capacity)}
           </span>
         </div>
@@ -464,13 +464,13 @@ function renderVistaMareCards() {
           <h3 class="font-extrabold text-base text-slate-900">${escapeHTML(u.name)}</h3>
           <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHTML(u.desc)}</p>
           <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-teal-700">${escapeHTML(u.priceNote)}</span>
+            <span class="text-xs font-extrabold text-sky-700">${escapeHTML(u.priceNote)}</span>
             <span class="text-[11px] font-semibold text-slate-500">${nights} nights stay</span>
           </div>
         </div>
       </div>
       <div class="px-4 pb-4 space-y-2">
-        <button type="button" onclick="reserveVistaMareWithLCA('${escapeHTML(u.id)}')" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs transition">
+        <button type="button" onclick="reserveVistaMareWithLCA('${escapeHTML(u.id)}')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs transition">
           Request with LCA Flight
         </button>
         <a href="https://vistamarecyprus.com/" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] transition">

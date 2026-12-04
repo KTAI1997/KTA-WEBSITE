@@ -1437,8 +1437,8 @@ footer {
   overflow: hidden;
   isolation: isolate;
   background-image:
-    radial-gradient(ellipse at 100% 0%, rgba(45,212,191,.2), transparent 42%),
-    linear-gradient(135deg,#0b1936 0%,#10345b 56%,#0d5c63 100%);
+    radial-gradient(ellipse at 100% 0%, rgba(56,189,248,.2), transparent 42%),
+    linear-gradient(135deg,#0b1936 0%,#10345b 56%,#0b4f8a 100%);
   box-shadow: 0 24px 65px rgba(11,25,54,.17);
 }
 
@@ -1450,9 +1450,9 @@ footer {
   height: 28rem;
   right: -13rem;
   bottom: -20rem;
-  border: 1px solid rgba(153,246,228,.18);
+  border: 1px solid rgba(125,211,252,.18);
   border-radius: 50%;
-  box-shadow: 0 0 0 2rem rgba(153,246,228,.04), 0 0 0 4rem rgba(153,246,228,.025);
+  box-shadow: 0 0 0 2rem rgba(125,211,252,.04), 0 0 0 4rem rgba(125,211,252,.025);
   pointer-events: none;
 }
 
@@ -1495,7 +1495,7 @@ footer {
 
 #vistaMareSection #vistaMareGrid button {
   min-height: 2.8rem;
-  box-shadow: 0 7px 15px rgba(13,148,136,.16);
+  box-shadow: 0 7px 15px rgba(2,132,199,.16);
 }
 
 #vistaMareSection #vistaMareGrid a {
@@ -1512,7 +1512,7 @@ footer {
 #vistaMareSection input:focus,
 #vistaMareSection select:focus {
   border-color: #5eead4;
-  box-shadow: 0 0 0 3px rgba(45,212,191,.15);
+  box-shadow: 0 0 0 3px rgba(56,189,248,.15);
   outline: none;
 }
 
@@ -1899,7 +1899,7 @@ footer button:focus-visible {
 /* Vista Mare — official property photography with a refined overlay */
 #vistaMareSection > div {
   background-image:
-    linear-gradient(112deg, rgba(7, 24, 53, .96) 0%, rgba(8, 39, 73, .88) 48%, rgba(8, 74, 86, .74) 100%),
+    linear-gradient(112deg, rgba(7, 24, 53, .96) 0%, rgba(8, 39, 73, .88) 48%, rgba(9, 70, 140, .74) 100%),
     url("https://vistamarecyprus.com/wp-content/uploads/2026/10/home-new-4-600x464.webp") !important;
   background-size: cover;
   background-position: center 48%;
