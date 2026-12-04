@@ -1,6 +1,6 @@
 // Receives Tranzila's server-to-server payment notification.
-// It NEVER confirms a booking. It records "payment reported" so staff can verify the
-// transaction in the Tranzila dashboard and then confirm the booking.
+// It NEVER confirms a booking. It marks payment verified only when Tranzila reports
+// approval, the terminal matches, and the amount, currency and transaction reference match.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const TERMINAL = Deno.env.get("TRANZILA_TERMINAL") ?? "tranz";
