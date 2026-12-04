@@ -345,34 +345,35 @@ function formatFlightDate(dateValue) {
   });
 }
 
-function renderFlightResults(targetContainer) {
-  const isReturnLeg = state.searchLeg === "return";
-  if (!targetContainer && state.tripType === "roundtrip" && state.selectedFlight) {
+function renderFlightResults(targetContainer, legOverride = null) {
+  const isReturnLeg = legOverride ? legOverride === "return" : state.searchLeg === "return";
+  if (!targetContainer && state.tripType === "roundtrip") {
     const container = document.getElementById("flightResultsList");
-    const outbound = state.selectedFlight;
+    const outboundContainer = document.createElement("div");
     const returnContainer = document.createElement("div");
-    renderFlightResults(returnContainer);
-    const outboundSummary =
-      '<section class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div><h3 class="text-base font-extrabold text-slate-900">Outbound flight selected</h3>' +
+    if (state.selectedFlight) {
+      const outbound = state.selectedFlight;
+      outboundContainer.innerHTML =
+        '<section class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-base font-extrabold text-slate-900">Outbound flight selected</h3>' +
           '<p class="mt-1 text-xs text-slate-600">' + escapeHTML(outbound.from) + ' to ' + escapeHTML(outbound.to) + ' · ' + escapeHTML(formatFlightDate(outbound.departureDate)) + '</p></div>' +
-          '<span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Selected</span>' +
-        '</div>' +
-        '<div class="flex flex-wrap items-center justify-between gap-4">' +
-          '<div><div class="text-xs font-extrabold text-sky-700">' + escapeHTML(outbound.airline) + ' · ' + escapeHTML(outbound.flightNo) + '</div>' +
+          '<span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Selected</span></div>' +
+          '<div class="flex flex-wrap items-center justify-between gap-4"><div><div class="text-xs font-extrabold text-sky-700">' + escapeHTML(outbound.airline) + ' · ' + escapeHTML(outbound.flightNo) + '</div>' +
           '<div class="mt-2 flex items-center gap-3 text-sm font-bold text-slate-900"><span>' + escapeHTML(outbound.depTime) + ' ' + escapeHTML(outbound.from) + '</span><span class="text-slate-400">→</span><span>' + escapeHTML(outbound.arrTime) + ' ' + escapeHTML(outbound.to) + '</span></div></div>' +
-          '<div class="text-right"><div class="text-[11px] text-slate-500">per passenger</div><div class="text-xl font-extrabold text-slate-900">' + formatMoney(outbound.priceUSD) + '</div></div>' +
-        '</div>' +
-      '</section>';
-    container.innerHTML = outboundSummary +
-      '<section class="mt-7 space-y-3" aria-labelledby="returnFlightsHeading">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2"><div>' +
-          '<h3 id="returnFlightsHeading" class="text-base font-extrabold text-slate-900">Choose your return flight</h3>' +
-          '<p class="mt-1 text-xs text-slate-500">' + escapeHTML(document.getElementById("searchTo").value) + ' to ' + escapeHTML(document.getElementById("searchFrom").value) + ' · ' + escapeHTML(formatFlightDate(document.getElementById("searchReturn").value)) + '</p>' +
-        '</div><span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">Step 2 of 2</span></div>' +
-        returnContainer.innerHTML +
-      '</section>';
+          '<div class="text-right"><div class="text-[11px] text-slate-500">per passenger</div><div class="text-xl font-extrabold text-slate-900">' + formatMoney(outbound.priceUSD) + '</div></div></div></section>';
+    } else {
+      renderFlightResults(outboundContainer, "outbound");
+    }
+    renderFlightResults(returnContainer, "return");
+    container.innerHTML =
+      '<section class="space-y-3" aria-labelledby="outboundFlightsHeading"><div class="flex flex-wrap items-center justify-between gap-2"><div>' +
+        '<h3 id="outboundFlightsHeading" class="text-base font-extrabold text-slate-900">' + (state.selectedFlight ? "Your outbound flight" : "Choose your outbound flight") + '</h3>' +
+        '<p class="mt-1 text-xs text-slate-500">' + escapeHTML(document.getElementById("searchFrom").value) + ' to ' + escapeHTML(document.getElementById("searchTo").value) + ' · ' + escapeHTML(formatFlightDate(document.getElementById("searchDepart").value)) + '</p></div>' +
+        '<span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">' + (state.selectedFlight ? "Selected" : "Outbound") + '</span></div>' + outboundContainer.innerHTML + '</section>' +
+      '<section class="mt-8 space-y-3" aria-labelledby="returnFlightsHeading"><div class="flex flex-wrap items-center justify-between gap-2"><div>' +
+        '<h3 id="returnFlightsHeading" class="text-base font-extrabold text-slate-900">' + (state.selectedReturnFlight ? "Your return flight" : "Choose your return flight") + '</h3>' +
+        '<p class="mt-1 text-xs text-slate-500">' + escapeHTML(document.getElementById("searchTo").value) + ' to ' + escapeHTML(document.getElementById("searchFrom").value) + ' · ' + escapeHTML(formatFlightDate(document.getElementById("searchReturn").value)) + '</p></div>' +
+        '<span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">' + (state.selectedReturnFlight ? "Selected" : "Return") + '</span></div>' + returnContainer.innerHTML + '</section>';
     return;
   }
   const selectedDate = isReturnLeg
@@ -469,7 +470,7 @@ function renderFlightResults(targetContainer) {
           <div class="text-2xl font-extrabold text-slate-900">${formatMoney(f.priceUSD)}</div>
         </div>
         ${availableSeats > 0
-          ? `<button onclick="selectFlightForBooking('${escapeHTML(f.id)}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">${isReturnLeg ? "Select Return Flight" : "Select Outbound Flight"}</button>`
+          ? `<button onclick="selectFlightForBooking('${escapeHTML(f.id)}', false, '${isReturnLeg ? "return" : "outbound"}')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">${isReturnLeg ? "Select Return Flight" : "Select Outbound Flight"}</button>`
           : `<button disabled class="px-5 py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed">Sold out</button>`}
       </div>
     </div>
@@ -550,11 +551,11 @@ function setFlowStep(step) {
   });
 }
 
-async function selectFlightForBooking(flightId, keepVistaSelection = false) {
+async function selectFlightForBooking(flightId, keepVistaSelection = false, legOverride = null) {
   const catalogueFlight = state.flights.find(f => f.id === flightId);
   if (!catalogueFlight) return;
 
-  const isReturnLeg = state.searchLeg === "return";
+  const isReturnLeg = legOverride ? legOverride === "return" : state.searchLeg === "return";
   const selectedDate = isReturnLeg
     ? document.getElementById("searchReturn").value
     : document.getElementById("searchDepart").value;
