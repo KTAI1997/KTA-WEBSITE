@@ -82,10 +82,48 @@ function initDates() {
   document.getElementById("vmCheckIn").value = depIso;
 }
 
+function continueSearchDetails() {
+  const fromEl = document.getElementById("searchFrom");
+  const toEl = document.getElementById("searchTo");
+
+  if (!fromEl.value) {
+    fromEl.setCustomValidity("Please select your departure airport.");
+    fromEl.reportValidity();
+    fromEl.focus();
+    return;
+  }
+  fromEl.setCustomValidity("");
+
+  if (!toEl.value) {
+    toEl.setCustomValidity("Please select your destination.");
+    toEl.reportValidity();
+    toEl.focus();
+    return;
+  }
+  toEl.setCustomValidity("");
+
+  if (toEl.value !== "ALL" && fromEl.value === toEl.value) {
+    toEl.setCustomValidity("Departure and destination must be different.");
+    toEl.reportValidity();
+    toEl.focus();
+    return;
+  }
+
+  const details = document.getElementById("searchDetailsPanel");
+  details.classList.remove("hidden");
+  document.getElementById("continueSearchButton").textContent = "Route selected";
+  document.getElementById("continueSearchButton").setAttribute("aria-expanded", "true");
+  toggleReturnDate();
+  details.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 function toggleReturnDate() {
   const selected = document.querySelector('input[name="tripType"]:checked');
   const isRound = selected?.value === "roundtrip";
-  document.getElementById("returnDateWrapper").style.display = isRound ? "block" : "none";
+  const wrapper = document.getElementById("returnDateWrapper");
+  wrapper.style.display = isRound ? "block" : "none";
+  const returnDisplay = document.getElementById("searchReturnDisplay");
+  if (returnDisplay) returnDisplay.required = isRound;
 }
 
 function changePax(type, delta) {
@@ -101,7 +139,6 @@ function changePax(type, delta) {
 function swapAirports() {
   const fromEl = document.getElementById("searchFrom");
   const toEl = document.getElementById("searchTo");
-  if (toEl.value === "ALL") toEl.value = "LCA";
   const tmp = fromEl.value;
   fromEl.value = toEl.value;
   toEl.value = tmp;
@@ -129,6 +166,7 @@ function quickSelectDestination(code) {
   document.getElementById("searchFrom").value = "TLV";
   document.getElementById("searchTo").value = code;
   onRouteChange();
+  continueSearchDetails();
   setFlowStep(1);
   renderFlightResults();
   document.getElementById("bookingFlowSection").scrollIntoView({ behavior: "smooth" });
@@ -141,8 +179,11 @@ function resetHome() {
   state.selectedSeats = [];
   state.selectedReturnSeats = [];
   setFlowStep(1);
-  document.getElementById("searchFrom").value = "TLV";
-  document.getElementById("searchTo").value = "LCA";
+  document.getElementById("searchFrom").value = "";
+  document.getElementById("searchTo").value = "";
+  document.getElementById("searchDetailsPanel").classList.add("hidden");
+  document.getElementById("continueSearchButton").textContent = "Next";
+  document.getElementById("continueSearchButton").setAttribute("aria-expanded", "false");
   onRouteChange();
   resetFilters();
   window.scrollTo({ top: 0, behavior: "smooth" });
