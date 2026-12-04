@@ -72,6 +72,7 @@
     "Last Name": ["שם משפחה", "Soyad"],
     "Passenger Last Name": ["שם משפחה של הנוסע", "Yolcu Soyadı"],
     "Interactive Flight & Stay Booking": ["הזמנת טיסה ושהייה", "Uçuş ve Konaklama Rezervasyonu"],
+    "Fly. Stay. Explore.": ["טסים. נחים. מגלים.", "Uç. Kal. Keşfet."],
     "Explore Available Flights": ["טיסות זמינות", "Mevcut Uçuşlar"],
     "1. Flights": ["1. טיסות", "1. Uçuşlar"],
     "2. Passengers & Stay": ["2. נוסעים ושהייה", "2. Yolcular ve Konaklama"],
