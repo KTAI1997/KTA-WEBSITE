@@ -120,6 +120,7 @@ Deno.serve(async (req: Request) => {
     payment_status: "pending",
     payment_verified_at: null,
     payment_verified_by: null,
+    payment_full_amount: false,
     payment_currency: currency,
     payment_amount: sum,
     payment_started_at: new Date().toISOString(),
