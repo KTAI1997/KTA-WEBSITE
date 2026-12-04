@@ -2837,3 +2837,67 @@ footer a:hover, footer button:hover {
   background: rgba(56,189,248,.13);
   outline: none;
 }
+
+/* ===== Light-blue top bar (matches logo blue #0071BB) ===== */
+header.sticky {
+  background: linear-gradient(180deg, #d9ebfa 0%, #c2ddf4 100%) !important;
+  color: #0b2a4a !important;
+  border-bottom: 1px solid #a6cbeb !important;
+  box-shadow: 0 6px 22px rgba(0, 72, 130, .16) !important;
+}
+header.sticky img[alt="KTA International"] {
+  filter: none !important;
+  --tw-drop-shadow: none !important;
+}
+header nav > div > button,
+header nav > div > a,
+header nav > button { color: #0b2a4a; }
+header nav > div > button:hover,
+header nav > div > a:hover,
+header nav > button:hover { color: #0071bb !important; }
+header nav .text-teal-200 {
+  color: #0b6f6a !important;
+  background: rgba(15, 159, 154, .10) !important;
+  border-color: rgba(15, 159, 154, .35) !important;
+}
+header .bg-white\/10 { background: rgba(255, 255, 255, .55) !important; }
+header #currUSD,
+header #currEUR { color: #0b2a4a; }
+header #currUSD.bg-sky-500,
+header #currEUR.bg-sky-500 { background: #0071bb !important; color: #fff !important; }
+header #authArea .bg-sky-500 { background: #0071bb !important; }
+header #authArea .bg-sky-500:hover { background: #0a84d6 !important; }
+header #authArea .text-sky-200 { color: #0071bb !important; }
+header #authArea .bg-white\/10 {
+  color: #0b2a4a !important;
+  border: 1px solid #a6cbeb !important;
+  background: #fff !important;
+}
+.mobile-menu-toggle {
+  color: #0b2a4a;
+  border-color: #a6cbeb;
+  background: #fff;
+}
+.mobile-menu-toggle:hover,
+.mobile-menu-toggle:focus-visible {
+  border-color: #0071bb;
+  background: #eaf4fd;
+}
+.mobile-navigation { border-top-color: #a6cbeb; }
+.mobile-navigation__group { border-bottom-color: #b9d6f0; }
+.mobile-navigation__eyebrow { color: #0071bb; }
+.mobile-navigation__group button {
+  color: #0b2a4a;
+  border-color: #b4d3ef;
+  background: rgba(255, 255, 255, .75);
+}
+.mobile-navigation__group button:hover,
+.mobile-navigation__group button:focus-visible {
+  border-color: #0071bb;
+  background: #fff;
+}
+.mobile-navigation__group .mobile-navigation__highlight {
+  color: #0b6f6a;
+  background: rgba(15, 159, 154, .10);
+  border-color: rgba(15, 159, 154, .35);
+}
