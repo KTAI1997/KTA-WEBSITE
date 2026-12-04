@@ -4,7 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const TERMINAL = Deno.env.get("TRANZILA_TERMINAL") ?? "tranz";
-const CURRENCY_NAME: Record<string, string> = { "2": "USD", "978": "EUR", USD: "USD", EUR: "EUR" };
+const CURRENCY_NAME: Record<string, string> = { "1": "ILS", "2": "USD", "978": "EUR", USD: "USD", EUR: "EUR" };
 
 Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -30,16 +30,18 @@ Deno.serve(async (req: Request) => {
   const approved = get("response") === "000";
   const reportedSum = Number(get("sum"));
   const reportedCurrency = CURRENCY_NAME[get("currency")] ?? get("currency");
-  const supplierOk = !get("supplier") || get("supplier") === TERMINAL;
+  const supplierOk = get("supplier") === TERMINAL;
   const amountOk = reportedSum === Number(booking.payment_amount) && reportedCurrency === booking.payment_currency;
   const ref = get("index") || get("transaction_id") || get("confirmationcode");
+  const transactionRefOk = Boolean(ref);
 
   const notes: string[] = [];
   if (!approved) notes.push(`Declined (Response ${get("response") || "?"})`);
-  if (!supplierOk) notes.push("Unexpected terminal");
+  if (!supplierOk) notes.push("Missing or unexpected terminal");
+  if (!transactionRefOk) notes.push("Missing Tranzila transaction reference");
   if (approved && !amountOk) notes.push(`Amount mismatch: reported ${get("sum")} ${reportedCurrency}, expected ${booking.payment_amount} ${booking.payment_currency}`);
 
-  const verified = approved && amountOk && supplierOk;
+  const verified = approved && amountOk && supplierOk && transactionRefOk;
   const reportedAt = new Date().toISOString();
   await admin.from("bookings").update({
     payment_method: "card",
