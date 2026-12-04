@@ -2874,14 +2874,14 @@ footer a:hover, footer button:hover {
   align-items: center;
   gap: .4rem;
   min-width: 0;
-  margin-bottom: 1.6rem;
+  margin-bottom: .75rem;
   padding: .3rem .9rem;
   white-space: nowrap;
   font-size: clamp(.45rem, 2.05vw, .78rem);
   letter-spacing: .01em;
 }
 @media (max-width: 640px) {
-  .hero-tagline { padding-inline: .6rem; gap: .25rem; margin-bottom: 1.2rem; }
+  .hero-tagline { padding-inline: .6rem; gap: .25rem; margin-bottom: .6rem; }
 }
 .hero-bg .hero-tagline > span {
   display: inline-block;
@@ -2896,7 +2896,7 @@ footer a:hover, footer button:hover {
 .hero-tagline > span[aria-hidden="true"] { opacity: .7; }
 @media (min-width: 768px) {
   .hero-tagline {
-    font-size: clamp(.7rem, 1.36vw, 1.14rem);
+    font-size: clamp(.66rem, 1.22vw, 1.02rem);
     gap: .3rem;
     padding: .35rem 1rem;
   }
