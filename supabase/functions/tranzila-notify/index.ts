@@ -39,8 +39,14 @@ Deno.serve(async (req: Request) => {
   if (!supplierOk) notes.push("Unexpected terminal");
   if (approved && !amountOk) notes.push(`Amount mismatch: reported ${get("sum")} ${reportedCurrency}, expected ${booking.payment_amount} ${booking.payment_currency}`);
 
+  const verified = approved && amountOk && supplierOk;
+  const reportedAt = new Date().toISOString();
   await admin.from("bookings").update({
-    payment_reported_at: approved ? new Date().toISOString() : null,
+    payment_method: "card",
+    payment_status: verified ? "verified" : approved ? "pending" : "rejected",
+    payment_verified_at: verified ? reportedAt : null,
+    payment_verified_by: verified ? "tranzila-notify" : null,
+    payment_reported_at: approved ? reportedAt : null,
     payment_ref: ref || null,
     payment_note: notes.length ? notes.join("; ") : "Approved, amount matches",
   }).eq("id", bookingId).eq("status", "pending");
