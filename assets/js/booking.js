@@ -111,7 +111,7 @@ function continueSearchDetails() {
 
   const details = document.getElementById("searchDetailsPanel");
   details.classList.remove("hidden");
-  document.getElementById("continueSearchButton").textContent = "Route selected";
+  document.getElementById("continueSearchButtonWrap").classList.add("hidden");
   document.getElementById("continueSearchButton").setAttribute("aria-expanded", "true");
   toggleReturnDate();
   details.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -182,7 +182,8 @@ function resetHome() {
   document.getElementById("searchFrom").value = "";
   document.getElementById("searchTo").value = "";
   document.getElementById("searchDetailsPanel").classList.add("hidden");
-  document.getElementById("continueSearchButton").textContent = "Next";
+  document.getElementById("continueSearchButtonWrap").classList.remove("hidden");
+  document.getElementById("continueSearchButton").textContent = "Search";
   document.getElementById("continueSearchButton").setAttribute("aria-expanded", "false");
   onRouteChange();
   resetFilters();
