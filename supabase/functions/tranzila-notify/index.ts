@@ -46,6 +46,7 @@ Deno.serve(async (req: Request) => {
     payment_status: verified ? "verified" : approved ? "pending" : "rejected",
     payment_verified_at: verified ? reportedAt : null,
     payment_verified_by: verified ? "tranzila-notify" : null,
+    payment_full_amount: verified,
     payment_reported_at: approved ? reportedAt : null,
     payment_ref: ref || null,
     payment_note: notes.length ? notes.join("; ") : "Approved, amount matches",
