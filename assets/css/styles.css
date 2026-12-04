@@ -2862,3 +2862,42 @@ footer a:hover, footer button:hover {
 @media (max-width: 640px) {
   .hero-bg h1.hero-title { font-size: clamp(1.85rem, 8.5vw, 2.4rem); }
 }
+
+/* ===== Hero tagline: one line, stretched to the width of the headline ===== */
+.hero-heading {
+  display: inline-grid;
+  max-width: 100%;
+}
+.hero-tagline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+  margin-bottom: 1.6rem;
+  padding: .3rem .9rem;
+  white-space: nowrap;
+  font-size: clamp(.45rem, 2.05vw, .78rem);
+  letter-spacing: .01em;
+}
+@media (max-width: 640px) {
+  .hero-tagline { padding-inline: .6rem; gap: .25rem; margin-bottom: 1.2rem; }
+}
+.hero-bg .hero-tagline > span {
+  display: inline-block;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.hero-tagline > span[aria-hidden="true"] { opacity: .7; }
+@media (min-width: 768px) {
+  .hero-tagline {
+    font-size: clamp(.7rem, 1.36vw, 1.14rem);
+    gap: .3rem;
+    padding: .35rem 1rem;
+  }
+}
