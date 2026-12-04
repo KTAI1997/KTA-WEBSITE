@@ -45,6 +45,7 @@ async function loadRemoteFlights() {
 }
 // Per-date inventory loaded for the currently selected departure date.
 window.ktaFlightInventoryByFlightId = window.ktaFlightInventoryByFlightId || Object.create(null);
+window.ktaFlightInventoryByDate = window.ktaFlightInventoryByDate || Object.create(null);
 window.ktaFlightInventoryDate = "";
 
 async function loadFlightInventoryForDate(serviceDate) {
@@ -61,14 +62,15 @@ async function loadFlightInventoryForDate(serviceDate) {
   if (error) throw new Error(error.message);
   const inventory = Object.create(null);
   (data || []).forEach(row => { inventory[row.flight_id] = row; });
+  window.ktaFlightInventoryByDate[serviceDate] = inventory;
   window.ktaFlightInventoryByFlightId = inventory;
   window.ktaFlightInventoryDate = serviceDate;
   return inventory;
 }
 
 function getFlightInventory(flightId, serviceDate) {
-  if (window.ktaFlightInventoryDate !== serviceDate) return null;
-  return window.ktaFlightInventoryByFlightId?.[flightId] || null;
+  return window.ktaFlightInventoryByDate?.[serviceDate]?.[flightId] ||
+    (window.ktaFlightInventoryDate === serviceDate ? window.ktaFlightInventoryByFlightId?.[flightId] : null) || null;
 }
 
 async function refreshFlights() {
