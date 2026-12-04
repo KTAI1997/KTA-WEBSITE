@@ -2837,3 +2837,28 @@ footer a:hover, footer button:hover {
   background: rgba(56,189,248,.13);
   outline: none;
 }
+
+/* ===== Hero title — option A: clean sans, two balanced lines ===== */
+.hero-bg h1.hero-title {
+  max-width: none;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(2rem, 4.2vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.012em;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(2, 12, 32, .35);
+  margin-bottom: 1.1rem;
+}
+.hero-title__main,
+.hero-title__sub { display: block; }
+.hero-title__sub {
+  margin-top: .15em;
+  font-size: .62em;
+  font-weight: 500;
+  letter-spacing: .005em;
+  color: #bae6fd;
+}
+@media (max-width: 640px) {
+  .hero-bg h1.hero-title { font-size: clamp(1.85rem, 8.5vw, 2.4rem); }
+}
