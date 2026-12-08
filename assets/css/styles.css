@@ -3048,3 +3048,153 @@ footer a:hover, footer button:hover {
   .journey-banner__cta { transition: none; }
   .journey-banner__cta:hover { transform: none; }
 }
+
+/* ===== Photo backgrounds: Explore Available Flights header (passport & suitcase at the gate) ===== */
+#bookingFlowSection > .bg-white > .flex:first-child {
+  position: relative;
+  margin: -2rem -2rem 1.75rem;
+  padding: clamp(3.5rem, 7vw, 6rem) 2rem clamp(3.25rem, 6.5vw, 5.5rem);
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background-color: #0b1d45;
+  background-image:
+    radial-gradient(ellipse 40% 60% at 50% 50%, rgba(8, 22, 52, .45) 0%, rgba(8, 22, 52, 0) 100%),
+    linear-gradient(180deg, rgba(8, 22, 52, .05) 0%, rgba(8, 22, 52, .35) 100%),
+    url('../images/flights-passport-lounge.webp');
+  background-size: cover;
+  background-position: 70% 78%;
+  background-repeat: no-repeat;
+}
+#bookingFlowSection > .bg-white > .flex:first-child #flowTitle {
+  color: #fff;
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  text-shadow: 0 2px 14px rgba(2, 12, 32, .45);
+}
+#bookingFlowSection > .bg-white > .flex:first-child .text-sky-600 {
+  color: #7dd3fc;
+  letter-spacing: .16em;
+}
+@media (max-width: 1023px) {
+  #bookingFlowSection > .bg-white > .flex:first-child {
+    background-image:
+      linear-gradient(90deg, rgba(8, 22, 52, .62) 0%, rgba(8, 22, 52, .58) 55%, rgba(8, 22, 52, .22) 100%),
+      linear-gradient(180deg, rgba(8, 22, 52, .1) 0%, rgba(8, 22, 52, .45) 100%),
+      url('../images/flights-passport-lounge-1024.webp');
+    background-position: 72% 78%;
+  }
+}
+@media (max-width: 767px) {
+  #bookingFlowSection > .bg-white > .flex:first-child {
+    align-items: center;
+    margin: -1rem -1rem 1.25rem;
+    padding: 2.5rem 1rem 2.25rem;
+    border-radius: 1.35rem 1.35rem 0 0;
+    background-image:
+      linear-gradient(180deg, rgba(8, 22, 52, .55) 0%, rgba(8, 22, 52, .5) 60%, rgba(8, 22, 52, .7) 100%),
+      url('../images/flights-passport-lounge-mobile.webp');
+    background-position: 45% 70%;
+  }
+}
+
+/* ===== Photo backgrounds: Vista Mare section (illustrative Mediterranean coast) ===== */
+#vistaMareSection > div {
+  background-color: #0b1936;
+  background-image:
+    linear-gradient(180deg, rgba(7, 24, 53, .2) 0%, rgba(7, 24, 53, .45) 28%, rgba(7, 24, 53, .78) 55%, rgba(7, 24, 53, .9) 100%),
+    linear-gradient(100deg, rgba(7, 24, 53, .8) 0%, rgba(8, 39, 73, .45) 50%, rgba(9, 60, 120, .1) 100%),
+    url('../images/mediterranean-coast-sunset.webp') !important;
+  background-size: cover;
+  background-position: center 35%;
+  background-repeat: no-repeat;
+}
+.vista-mare-photo-note {
+  margin-top: 1.25rem;
+  font-size: .68rem;
+  line-height: 1.4;
+  color: rgba(226, 232, 240, .72);
+}
+@media (max-width: 1023px) {
+  #vistaMareSection > div {
+    background-image:
+      linear-gradient(180deg, rgba(7, 24, 53, .25) 0%, rgba(7, 24, 53, .5) 25%, rgba(7, 24, 53, .82) 50%, rgba(7, 24, 53, .9) 100%),
+      linear-gradient(100deg, rgba(7, 24, 53, .8) 0%, rgba(8, 39, 73, .5) 60%, rgba(9, 60, 120, .15) 100%),
+      url('../images/mediterranean-coast-sunset-1024.webp') !important;
+  }
+}
+@media (max-width: 767px) {
+  #vistaMareSection > div {
+    background-image:
+      linear-gradient(180deg, rgba(7, 24, 53, .5) 0%, rgba(7, 24, 53, .8) 30%, rgba(7, 24, 53, .92) 100%),
+      url('../images/mediterranean-coast-sunset-mobile.webp') !important;
+    background-size: 100% auto;
+    background-position: center top;
+  }
+}
+
+/* ===== Photo backgrounds: Charter Services + Airline & Charter Network (business jet at dusk) ===== */
+#charterServices > div {
+  background-color: #0b1936;
+  background-image:
+    linear-gradient(90deg, rgba(7, 22, 50, .94) 0%, rgba(8, 28, 62, .82) 42%, rgba(8, 30, 66, .35) 70%, rgba(8, 30, 66, .2) 100%),
+    url('../images/charter-jet-dusk.webp');
+  background-size: cover;
+  background-position: 85% 58%;
+  background-repeat: no-repeat;
+}
+#charterServices .text-teal-200,
+#charterServices .text-teal-100 { color: #bae6fd; }
+#charterServices > div > div > div:last-child {
+  background-color: rgba(8, 24, 54, .55);
+  border-color: rgba(186, 230, 253, .22);
+}
+
+#demoPartnerShowcase > div {
+  color: #fff;
+  border-color: rgba(125, 211, 252, .25);
+  background-color: #0b1936;
+  background-image:
+    linear-gradient(180deg, rgba(7, 22, 50, .1) 0%, rgba(7, 22, 50, .35) 40%, rgba(7, 22, 50, .7) 75%, rgba(7, 22, 50, .85) 100%),
+    linear-gradient(90deg, rgba(7, 22, 50, .85) 0%, rgba(8, 28, 62, .35) 55%, rgba(8, 30, 66, 0) 100%),
+    url('../images/charter-jet-dusk.webp');
+  background-size: cover;
+  background-position: 85% 55%;
+  background-repeat: no-repeat;
+  box-shadow: 0 24px 60px rgba(8, 30, 70, .2);
+}
+#demoPartnerShowcase > div > div:first-child .text-sky-700 { color: #7dd3fc; }
+#demoPartnerShowcase #demoPartnerHeading { color: #fff; }
+#demoPartnerShowcase > div > div:first-child p.text-slate-600 { color: #e2e8f0; }
+#demoPartnerShowcase > div > div > h3 { color: #fff; }
+#demoPartnerShowcase > div > div.border-t { border-color: rgba(255, 255, 255, .14); }
+#demoPartnerShowcase article { background-color: rgba(248, 250, 252, .97); }
+
+@media (max-width: 1023px) {
+  #charterServices > div {
+    background-image:
+      linear-gradient(90deg, rgba(7, 22, 50, .94) 0%, rgba(8, 28, 62, .84) 55%, rgba(8, 30, 66, .45) 100%),
+      url('../images/charter-jet-dusk-1024.webp');
+  }
+  #demoPartnerShowcase > div {
+    background-image:
+      linear-gradient(180deg, rgba(7, 22, 50, .55) 0%, rgba(7, 22, 50, .84) 35%, rgba(7, 22, 50, .93) 100%),
+      url('../images/charter-jet-dusk-1024.webp');
+  }
+}
+@media (max-width: 767px) {
+  #charterServices > div {
+    background-image:
+      linear-gradient(180deg, rgba(7, 22, 50, .35) 0%, rgba(7, 22, 50, .78) 32%, rgba(7, 22, 50, .92) 100%),
+      url('../images/charter-jet-dusk-mobile.webp');
+    background-size: 100% auto;
+    background-position: center top;
+    padding-top: 12.5rem;
+  }
+  #demoPartnerShowcase > div {
+    background-image:
+      linear-gradient(180deg, rgba(7, 22, 50, .35) 0%, rgba(7, 22, 50, .8) 28%, rgba(7, 22, 50, .94) 100%),
+      url('../images/charter-jet-dusk-mobile.webp');
+    background-size: 100% auto;
+    background-position: center top;
+    padding-top: 12.5rem;
+  }
+}
