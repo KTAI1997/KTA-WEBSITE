@@ -148,7 +148,7 @@ function renderAuthHeader() {
 
   if (!state.currentUser) {
     area.innerHTML = `
-      <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold transition">Login</button>
+      <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition">Login</button>
     `;
     return;
   }
